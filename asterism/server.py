@@ -8,7 +8,11 @@
     POST /api/join     {"name"}        -> {"token"}
     POST /api/play     {"cell": "D3" or "D", "turn": moves seen, "say"?}
     POST /api/name     {"name"}
+    POST /api/chat     {"user", "text", "host"?: true}   -> {"result"}   one message of a chat that holds a seat
     POST /api/retry    {}
+
+A chat is plugged in by a program of yours that forwards each message. It alone knows who the host is (`host`), and the
+`user` it gives is shown on screen: give a nickname already checked, never raw text.
 
 A guest sends `Authorization: Bearer <token>`. Only this computer is served, and a page of another site is refused: a
 POST can start an AI that costs something.
@@ -41,6 +45,8 @@ def answer(table: Table, method: str, path: str, query: dict, body: dict, token:
         return 200, table.view(token)
     if (method, path) == ("POST", "/api/join"):
         return 200, {"token": table.join(body.get("name"))}
+    if (method, path) == ("POST", "/api/chat"):
+        return 200, {"result": table.chat(body.get("user"), body.get("text"), body.get("host") is True)}
     if method == "POST" and path == "/api/play":
         table.act(body.get("cell"), body.get("turn"), token, body.get("say"))
     elif method == "POST" and path == "/api/new":

@@ -25,6 +25,8 @@
     <canvas class="emblem" aria-hidden="true"></canvas>
     <h2></h2>
     <p class="doing"></p>
+    <p class="clock" hidden></p>
+    <ol class="volunteers" hidden></ol>
     <p class="say" hidden></p>
   </section>
   <div id="stage">
@@ -35,6 +37,8 @@
     <canvas class="emblem" aria-hidden="true"></canvas>
     <h2></h2>
     <p class="doing"></p>
+    <p class="clock" hidden></p>
+    <ol class="volunteers" hidden></ol>
     <p class="say" hidden></p>
   </section>
 </main>
@@ -57,6 +61,8 @@
       <fieldset class="sun"><legend>Soleil, commence</legend></fieldset>
       <fieldset class="moon"><legend>Lune</legend></fieldset>
     </div>
+    <p id="chat-help" hidden>Le chat vote en écrivant une case (D3). <code>!defi</code> pour se proposer comme challenger.
+      Toi, dans le chat : <code>!challenger 2</code> pour le choisir, <code>!vote</code> pour rendre la place à tous.</p>
     <p id="guest-help" hidden>« Claude automatique » joue tout seul. Une « Place à prendre » attend que quelqu'un s'asseye, par exemple le Claude à qui tu parles :
       <code>python -m asterism.seat join SonNom</code></p>
     <p class="actions"><button value="cancel" formnovalidate>Annuler</button>

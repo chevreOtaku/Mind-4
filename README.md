@@ -18,6 +18,7 @@ You need Python 3.10 or later. There is nothing to install.
 |---|---|
 | `--port 8800` | uses another port |
 | `--no-browser` | does not open the page |
+| `--vote-seconds 20`, `--challenger-seconds 45` | the two clocks of the chat |
 | `--games <file>` | keeps the finished games in another file |
 
 ## Play
@@ -51,6 +52,7 @@ Any two can play each other, two AIs included.
 | Ordinateur normal | looks 5 moves ahead | |
 | Ordinateur fort | thinks for 1.5 seconds; strong, not perfect | |
 | Claude automatique | Claude, asked by the table at each move, with no tools | [Claude Code](https://claude.com/claude-code) installed and logged in; each move uses your subscription |
+| Le chat | the viewers of a stream: a vote, or one challenger | a program that forwards the messages, see below |
 | Place à prendre | any AI or program that comes and takes the seat itself | see below |
 
 ### Seat a guest AI
@@ -72,6 +74,38 @@ end. The sentence is optional: it appears beside the player, and the opponent re
 After a **Revanche** the guest keeps its seat; after a **Nouvelle partie** it must `join` again. With another port, add
 `--base http://127.0.0.1:8800` to each command. A program can also use HTTP: the routes are at the top of
 `asterism/server.py`.
+
+## Let a chat play
+
+Choose **Le chat** on one side. Two ways to play:
+
+- **The vote.** Viewers write a cell, `D3` or `D`. The first voice starts a 20 second clock, then the most wanted cell is
+  played. One vote per viewer, and the last one counts. In a tie, the cell asked for first wins. Nobody votes: the game
+  waits.
+- **The challenger.** Viewers volunteer with `!defi` and appear on screen with a number. The host picks one, and only that
+  viewer's cells count, played at once. After 45 silent seconds the chat votes for that one move, then the challenger
+  plays again. The duel ends with the game.
+
+| who | writes | what it does |
+|---|---|---|
+| a viewer | `D3` or `D` | votes, or plays if they are the challenger |
+| a viewer | `!defi` | asks to be the challenger |
+| the host | `!challenger 2` or `!challenger Name` | starts the duel with this volunteer |
+| the host | `!vote` | gives the seat back to everybody |
+| the host | `!nom The Kite` | names the constellation when the chat wins |
+
+Try it with no stream: start a game with **Le chat**, then run `python -m asterism.fakechat` in a second terminal.
+Invented viewers vote, and what you type there is sent as the host.
+
+**This project does not connect to Twitch or YouTube.** Your own program forwards each message:
+
+```
+POST http://127.0.0.1:8790/api/chat    {"user": "Luciole", "text": "D3"}
+POST http://127.0.0.1:8790/api/chat    {"user": "me", "text": "!challenger 2", "host": true}
+```
+
+Set `host` from the account that wrote the message, never from its name or its text. The `user` is shown on screen: send a
+nickname you have already checked. Nothing else a viewer writes is ever shown.
 
 ## Stream it
 
@@ -102,10 +136,10 @@ python -m pytest -q
 ```
 
 They cover the rules, the computer (its endgames are checked against an exhaustive search), the turns, the guest's token,
-an AI that answers badly or fails, and the constellations.
+an AI that answers badly or fails, the vote, the challenger, and the constellations.
 
 Tried by hand on Windows, in Chrome: a game with the mouse, the 1280 x 720, 1920 x 1080 and phone sizes, the stream page,
-and a whole game between a guest AI and Claude. **Not tried yet**: OBS itself, the sound by ear, Linux and macOS.
+a whole game between a guest AI and Claude, and a game with the made-up chat. **Not tried yet**: a real chat, OBS itself, the sound by ear, Linux and macOS.
 
 ## Licence
 

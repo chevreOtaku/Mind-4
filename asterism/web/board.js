@@ -26,7 +26,7 @@ function height(drop, t) {
 
 export class Board {
   constructor(canvas, onPlay) {
-    Object.assign(this, { canvas, onPlay, stones: [], queue: [], falling: null, end: null, hover: null, aim: null, frame: 0 });
+    Object.assign(this, { canvas, onPlay, stones: [], queue: [], falling: null, end: null, hover: null, aim: null, votes: null, frame: 0 });
     canvas.addEventListener("pointermove", (e) => this.point(this.columnAt(e)));
     canvas.addEventListener("pointerleave", () => this.point(null));
     canvas.addEventListener("click", (e) => this.pick(this.columnAt(e)));
@@ -51,6 +51,12 @@ export class Board {
     if (!end) this.end = null;
     this.aim = aim;
     this.canvas.classList.toggle("playable", aim !== null);
+    this.wake();
+  }
+
+  /** votes: {counts: {D: 4, ...}, side} or null */
+  poll(votes) {
+    this.votes = votes;
     this.wake();
   }
 
@@ -200,6 +206,7 @@ export class Board {
     ctx.drawImage(this.plate, 0, 0, this.w, this.h);
     ctx.globalAlpha = 1;
     if (won) this.drawVictory(ctx, age, gone);
+    else if (this.votes && !this.falling && !this.queue.length) this.drawVotes(ctx, u);
     else this.drawAim(ctx, u);
     return Boolean(this.falling || this.queue.length || (won && age < HOLD + DISSOLVE + 1600));
   }
@@ -271,6 +278,23 @@ export class Board {
       figure(ctx, shape, at, this.cell * 1.15, TINT[side], shape.bright + rest);
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** One bar per column asked for, standing on the plate; the leader is full, the others pale. */
+  drawVotes(ctx, u) {
+    const { counts, side } = this.votes, most = Math.max(...Object.values(counts));
+    const leader = Object.keys(counts).find((letter) => counts[letter] === most);   // a tie: the first asked comes first
+    ctx.font = `${u * 0.34}px Federo, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    for (const [letter, count] of Object.entries(counts)) {
+      const x = this.x + (LETTERS.indexOf(letter) + 0.5) * u, foot = this.y - u * 0.24, tall = u * 0.5 * (count / most);
+      ctx.globalAlpha = letter === leader ? 1 : 0.45;
+      ctx.fillStyle = TINT[side];
+      ctx.fillRect(x - u * 0.3, foot - tall, u * 0.6, tall);
+      ctx.globalAlpha = 1;
+      ctx.fillText(count, x, foot - tall - u * 0.07);
+    }
   }
 
   drawAim(ctx, u) {

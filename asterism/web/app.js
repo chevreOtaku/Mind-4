@@ -6,7 +6,7 @@ import * as sound from "./sound.js";
 
 const $ = (selector) => document.querySelector(selector);
 const KINDS = [["human", "Humain", "Joueur"], ["easy", "Ordinateur facile", "Apprenti"], ["normal", "Ordinateur normal", "Astronome"],
-  ["hard", "Ordinateur fort", "Observatoire"], ["claude", "Claude automatique", "Claude auto"], ["guest", "Place à prendre", "Invité"]];
+  ["hard", "Ordinateur fort", "Observatoire"], ["claude", "Claude automatique", "Claude auto"], ["guest", "Place à prendre", "Invité"], ["chat", "Le chat", "Le chat"]];
 const LEVELS = ["easy", "normal", "hard"];
 const stream = new URLSearchParams(location.search).has("stream");
 let state = null, constellations = 0, busy = false;
@@ -42,7 +42,8 @@ function stones({ moves, first }) {
 function doing(seat, index) {
   if (!seat.ready) return "Siège libre";
   if (state.turn === null) return state.winner === index ? "A gagné" : "";
-  if (state.turn !== index) return "";
+  if (state.turn !== index) return seat.kind === "chat" && state.chat.challenger ? "Challenger du chat" : "";
+  if (seat.kind === "chat") return state.chat.duel ? "Challenger, à toi : écris une case" : "Le chat vote : écrivez une case";
   return seat.kind === "human" ? "À toi de jouer" : "Réfléchit…";
 }
 
@@ -52,8 +53,12 @@ function sentence() {
   const free = state.seats.find((s) => !s.ready);
   if (free) return "Une place est à prendre";
   if (state.draw) return "Ciel voilé : match nul";
+  if (state.winner === null && state.chat && state.seats[state.turn].kind === "chat" && !state.chat.duel) {
+    return state.chat.challenger ? `${state.chat.challenger} ne répond pas : le chat joue ce coup` : "Au tour du chat";
+  }
   if (state.winner === null) return `Au tour de ${state.seats[state.turn].name}`;
   const { name, kind } = state.seats[state.winner];
+  if (kind === "chat" && !state.name) return `${name} gagne en ${state.moves.length} coups`;
   if (state.name) return `« ${state.name} », constellation de ${name}`;
   return `${name} gagne en ${state.moves.length} coups` + (kind === "claude" || kind === "guest" ? " et cherche un nom à sa constellation" : "");
 }
@@ -72,15 +77,48 @@ function render(next) {
     const say = panel.querySelector(".say");
     say.textContent = seat.say;
     say.hidden = !seat.say;
+    volunteers(panel.querySelector(".volunteers"), seat.kind === "chat" ? state.chat.volunteers : []);
   });
   const over = state.winner !== null || state.draw;
   const human = !stream && state.turn !== null && state.seats[state.turn].kind === "human" && state.seats.every((s) => s.ready);
   board.show(stones(state), over ? { figure: state.figure, side: state.winner, instant: opening } : null, human ? state.turn : null);
+  showChat(state.chat);
   $("#status").textContent = sentence();
   $("#naming").hidden = !(state.winner !== null && !state.name && state.seats[state.winner].kind === "human");
   $("#rematch").hidden = !over;
   $("#retry").hidden = !state.error;
   if (over) refreshSky();
+}
+
+const SHOWN = 6;
+function volunteers(list, waiting) {
+  list.hidden = !waiting.length;
+  list.replaceChildren(...waiting.slice(0, SHOWN).map(({ ticket, name }) => {
+    const row = document.createElement("li"), number = document.createElement("b");
+    number.textContent = ticket;
+    row.append(number, name);
+    return row;
+  }));
+  if (waiting.length > SHOWN) list.append(Object.assign(document.createElement("li"), { textContent: `et ${waiting.length - SHOWN} de plus` }));
+}
+
+/** The chat's clock and its votes. The server decides when time is up; the page only counts down. */
+let ticking = 0;
+function showChat(chat) {
+  clearInterval(ticking);
+  const seat = state.seats.findIndex((s) => s.kind === "chat"), playing = chat && state.turn === seat;
+  board.poll(playing && Object.keys(chat.votes).length ? { counts: chat.votes, side: seat } : null);
+  document.querySelectorAll(".clock").forEach((clock) => { clock.hidden = true; });
+  if (!playing || chat.left === null) return;
+  const clock = document.querySelectorAll(".clock")[seat], end = performance.now() + chat.left * 1000;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+    clock.textContent = left;
+    clock.classList.toggle("last", left <= 5);
+  };
+  tick();
+  clock.hidden = false;
+  ticking = setInterval(tick, 200);
 }
 
 /** The game just won is on the board itself: it joins the sky behind when the next one begins. */
@@ -121,7 +159,9 @@ function seatFields(fieldset, index) {
   name.value = saved.name;
   const suggest = () => {
     name.placeholder = KINDS.find(([value]) => value === kind.value)[2];
-    $("#guest-help").hidden = ![...document.querySelectorAll("#new select")].some((s) => s.value === "guest");
+    const chosen = [...document.querySelectorAll("#new select")].map((s) => s.value);
+    $("#guest-help").hidden = !chosen.includes("guest");
+    $("#chat-help").hidden = !chosen.includes("chat");
   };
   kind.addEventListener("change", () => { name.value = ""; suggest(); });
   for (const [text, field] of [["Joueur", kind], ["Nom", name]]) {

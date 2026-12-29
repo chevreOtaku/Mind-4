@@ -53,6 +53,13 @@ main {
 .player h2 { font-size: clamp(26px, 4.2vh, 50px); overflow-wrap: anywhere; margin-top: 8px; }
 .doing { font-size: clamp(18px, 2.4vh, 28px); margin: 4px 0 0; color: var(--soft); min-height: 1.4em; }
 .player.active .doing { color: var(--tint); }
+.clock { margin: 6px 0 0; font: clamp(34px, 6vh, 72px)/1 Federo, serif; color: var(--tint); font-variant-numeric: tabular-nums; }
+.clock.last { color: #ff7b6b; }
+.volunteers { list-style: none; margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: rgb(12 34 53 / .75); text-align: left; font-size: clamp(16px, 2.2vh, 24px); }
+.volunteers::before { content: "Candidats : !defi"; color: var(--soft); }
+.volunteers li { overflow-wrap: anywhere; }
+.volunteers b { display: inline-block; min-width: 1.6em; color: var(--sun); }
+#chat-help code { display: inline; padding: 2px 6px; }
 .sun { --tint: var(--sun); }
 .moon { --tint: var(--moon); }
 .say {
@@ -97,6 +104,8 @@ body.stream nav, body.stream #rematch, body.stream #retry, body.stream #naming {
   .player { align-self: start; }
   .emblem { width: 48px; height: 48px; }
   .player h2 { font-size: 20px; margin-top: 0; }
+  .clock { font-size: 26px; }
+  .volunteers { font-size: 15px; margin-top: 4px; padding: 4px 8px; }
   .say { margin-top: 6px; padding: 6px 8px; font-size: 16px; }
   #status { font-size: 21px; }
 }
