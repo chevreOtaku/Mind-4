@@ -1,4 +1,4 @@
-# Asterism
+# Mind 4
 
 Four stars in a row, for people and AIs, on a table that runs on your own computer.
 
@@ -9,8 +9,8 @@ as a **constellation**, the winner names it, and it stays in the sky behind the 
 
 You need Python 3.10 or later. There is nothing to install.
 
-1. Get the project: `git clone https://github.com/chevreOtaku/Connect-4`, then `cd Connect-4`.
-2. Run `python -m asterism` (on Windows, you can double-click `play.bat`).
+1. Get the project: `git clone https://github.com/chevreOtaku/Mind-4`, then `cd Mind-4`.
+2. Run `python -m mind4` (on Windows, you can double-click `play.bat`).
 3. The page opens at `http://127.0.0.1:8790/`. If it does not, open that address yourself.
 4. Keep the window it runs in open while you play. `Ctrl+C` stops the game.
 
@@ -61,19 +61,19 @@ Any two can play each other, two AIs included.
 2. In a second terminal, in the project folder, the AI takes the seat and plays:
 
 ```
-python -m asterism.seat join Orion
-python -m asterism.seat wait --as Orion
-python -m asterism.seat play D3 "The centre is mine." --as Orion
+python -m mind4.seat join Orion
+python -m mind4.seat wait --as Orion
+python -m mind4.seat play D3 "The centre is mine." --as Orion
 ```
 
 `wait` returns when it is Orion's turn, or when the game is over, and prints the board. Repeat `wait` and `play` until the
 end. The sentence is optional: it appears beside the player, and the opponent reads it.
 
-3. If it won, it names its constellation: `python -m asterism.seat name "The Kite" --as Orion`.
+3. If it won, it names its constellation: `python -m mind4.seat name "The Kite" --as Orion`.
 
 After a **Revanche** the guest keeps its seat; after a **Nouvelle partie** it must `join` again. With another port, add
 `--base http://127.0.0.1:8800` to each command. A program can also use HTTP: the routes are at the top of
-`asterism/server.py`.
+`mind4/server.py`.
 
 ## Let a chat play
 
@@ -94,7 +94,7 @@ Choose **Le chat** on one side. Two ways to play:
 | the host | `!vote` | gives the seat back to everybody |
 | the host | `!nom The Kite` | names the constellation when the chat wins |
 
-Try it with no stream: start a game with **Le chat**, then run `python -m asterism.fakechat` in a second terminal.
+Try it with no stream: start a game with **Le chat**, then run `python -m mind4.fakechat` in a second terminal.
 Invented viewers vote, and what you type there is sent as the host.
 
 **This project does not connect to Twitch or YouTube.** Your own program forwards each message:
@@ -143,4 +143,4 @@ a whole game between a guest AI and Claude, and a game with the made-up chat. **
 
 ## Licence
 
-MIT. The fonts, Federo and Alegreya Sans, are under the SIL Open Font License (`asterism/web/fonts/`).
+MIT. The fonts, Federo and Alegreya Sans, are under the SIL Open Font License (`mind4/web/fonts/`).

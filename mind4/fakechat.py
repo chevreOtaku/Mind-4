@@ -1,6 +1,6 @@
 """A made-up chat, to try the vote and the challenger with no stream:
 
-    python -m asterism.fakechat
+    python -m mind4.fakechat
 
 Invented viewers vote and volunteer by themselves. What YOU type here is sent as the host: `!challenger 2`, `!vote`,
 `!nom Le Cerf-volant`."""
@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 
-from asterism.seat import BASE, call
+from mind4.seat import BASE, call
 
 VIEWERS = ("Luciole", "Comete", "Pixel", "Marmotte", "Biscuit", "Nebula", "Tortue", "Cassis", "Orage", "Mirabelle",
            "Fennec", "Caramel")
@@ -44,7 +44,7 @@ def viewers(base: str, pace: float, rng: random.Random) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="python -m asterism.fakechat", description=__doc__,
+    parser = argparse.ArgumentParser(prog="python -m mind4.fakechat", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", default=BASE)
     parser.add_argument("--pace", type=float, default=1.0, help="2 = a chat twice as slow")

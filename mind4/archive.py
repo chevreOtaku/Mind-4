@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from typing import Dict, List
 
-from asterism.constellation import constellation
+from mind4.constellation import constellation
 
 
 class Archive:

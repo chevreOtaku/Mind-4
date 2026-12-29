@@ -5,7 +5,7 @@ else's). Only names and cells come out of here: no free text written by a viewer
 
 from typing import Dict, List, Optional
 
-from asterism.rules import LETTERS
+from mind4.rules import LETTERS
 
 VOTE_SECONDS, CHALLENGER_SECONDS = 20.0, 45.0
 VOLUNTEERS_MAX = 50

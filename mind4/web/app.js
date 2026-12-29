@@ -152,7 +152,7 @@ async function follow() {
 // ---- a new game
 
 function seatFields(fieldset, index) {
-  const saved = JSON.parse(localStorage.getItem(`asterism-seat-${index}`) ?? "null") ?? { kind: index ? "normal" : "human", name: "" };
+  const saved = JSON.parse(localStorage.getItem(`mind4-seat-${index}`) ?? "null") ?? { kind: index ? "normal" : "human", name: "" };
   const kind = document.createElement("select"), name = document.createElement("input");
   kind.append(...KINDS.map(([value, label]) => new Option(label, value, false, value === saved.kind)));
   name.maxLength = 32;
@@ -171,7 +171,7 @@ function seatFields(fieldset, index) {
   }
   suggest();
   return () => {
-    localStorage.setItem(`asterism-seat-${index}`, JSON.stringify({ kind: kind.value, name: name.value }));
+    localStorage.setItem(`mind4-seat-${index}`, JSON.stringify({ kind: kind.value, name: name.value }));
     return { kind: kind.value, name: name.value.trim() || name.placeholder };
   };
 }

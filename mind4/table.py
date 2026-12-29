@@ -6,11 +6,11 @@ import time
 from datetime import datetime
 from typing import Callable, Dict, List, Optional
 
-from asterism import agents, computer
-from asterism.archive import Archive
-from asterism.constellation import constellation
-from asterism.crowd import Crowd
-from asterism.rules import IllegalMove, as_text, landing, is_draw, play, read_cell, winner, winning_lines
+from mind4 import agents, computer
+from mind4.archive import Archive
+from mind4.constellation import constellation
+from mind4.crowd import Crowd
+from mind4.rules import IllegalMove, as_text, landing, is_draw, play, read_cell, winner, winning_lines
 
 LEVELS = ("easy", "normal", "hard")
 KINDS = ("human", "guest", "chat") + LEVELS + tuple(agents.COMMANDS)

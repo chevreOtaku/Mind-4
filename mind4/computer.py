@@ -4,7 +4,7 @@ import random
 import time
 from typing import Dict, Optional, Tuple
 
-from asterism.rules import COLUMNS, ROWS, Moves, cells, legal_columns
+from mind4.rules import COLUMNS, ROWS, Moves, cells, legal_columns
 
 HEIGHT = ROWS + 1
 BOTTOM = sum(1 << (c * HEIGHT) for c in range(COLUMNS))

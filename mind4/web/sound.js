@@ -1,11 +1,11 @@
 // Every sound is synthesised: no file to load.
 const NOTES = [261.6, 293.7, 329.6, 392, 440, 523.3];
 let audio = null;
-export let enabled = localStorage.getItem("asterism-sound") !== "off";
+export let enabled = localStorage.getItem("mind4-sound") !== "off";
 
 export function toggle() {
   enabled = !enabled;
-  localStorage.setItem("asterism-sound", enabled ? "on" : "off");
+  localStorage.setItem("mind4-sound", enabled ? "on" : "off");
   return enabled;
 }
 

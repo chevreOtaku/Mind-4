@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from typing import Callable, List, Optional
 
-from asterism.rules import IllegalMove, Moves, as_text, read_cell
+from mind4.rules import IllegalMove, Moves, as_text, read_cell
 
 SYSTEM = "You are a player in a board game. Answer with the JSON object asked for, nothing else."
 COMMANDS = {"claude": ["claude", "-p", "--restricted", "--strict-mcp-config", "--output-format", "text",
@@ -30,7 +30,7 @@ def run_command(kind: str, timeout: float = 180.0) -> Callable[[str], str]:
         if program is None:
             raise AgentFailed(f"`{command[0]}` is not installed")
         try:
-            with tempfile.TemporaryDirectory(prefix="asterism-") as empty:
+            with tempfile.TemporaryDirectory(prefix="mind4-") as empty:
                 done = subprocess.run([program] + command[1:], input=prompt, capture_output=True, text=True,
                                       encoding="utf-8", cwd=empty, timeout=timeout)
         except subprocess.TimeoutExpired as error:

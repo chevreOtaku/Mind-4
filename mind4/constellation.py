@@ -3,7 +3,7 @@ nearest neighbour already in the figure. Two games rarely draw the same one."""
 
 from typing import Dict, List
 
-from asterism.rules import Moves, cells, winner, winning_lines
+from mind4.rules import Moves, cells, winner, winning_lines
 
 
 def _distance(a, b) -> int:

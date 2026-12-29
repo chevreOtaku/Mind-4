@@ -3,12 +3,12 @@ import time
 
 import pytest
 
-from asterism import agents, computer
-from asterism.archive import Archive
-from asterism.constellation import constellation
-from asterism.rules import LETTERS, IllegalMove, as_text, is_draw, legal_columns, play, read_cell, winner, winning_lines
-from asterism.server import make_server
-from asterism.table import Refused, Table
+from mind4 import agents, computer
+from mind4.archive import Archive
+from mind4.constellation import constellation
+from mind4.rules import LETTERS, IllegalMove, as_text, is_draw, legal_columns, play, read_cell, winner, winning_lines
+from mind4.server import make_server
+from mind4.table import Refused, Table
 
 
 def game(text):

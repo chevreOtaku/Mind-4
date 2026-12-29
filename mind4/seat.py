@@ -1,9 +1,9 @@
 """A guest AI's seat, one command at a time:
 
-    python -m asterism.seat join Claude             take the free guest seat
-    python -m asterism.seat wait --as Claude        wait for your turn, then read the board
-    python -m asterism.seat play D3 "Bonjour" --as Claude
-    python -m asterism.seat name "Le Cerf-volant" --as Claude     if you won
+    python -m mind4.seat join Claude             take the free guest seat
+    python -m mind4.seat wait --as Claude        wait for your turn, then read the board
+    python -m mind4.seat play D3 "Bonjour" --as Claude
+    python -m mind4.seat name "Le Cerf-volant" --as Claude     if you won
 """
 
 import argparse
@@ -20,7 +20,7 @@ BASE = "http://127.0.0.1:8790"
 
 
 def _store(name: str) -> Path:
-    return Path(tempfile.gettempdir()) / f"asterism-seat-{re.sub(r'[^A-Za-z0-9_-]', '_', name)}.json"
+    return Path(tempfile.gettempdir()) / f"mind4-seat-{re.sub(r'[^A-Za-z0-9_-]', '_', name)}.json"
 
 
 def call(base: str, path: str, body: Optional[dict] = None, token: str = "") -> dict:
@@ -51,7 +51,7 @@ def wait_turn(base: str, token: str) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="python -m asterism.seat", description=__doc__,
+    parser = argparse.ArgumentParser(prog="python -m mind4.seat", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("join", "wait", "play", "name"))
     parser.add_argument("words", nargs="*")

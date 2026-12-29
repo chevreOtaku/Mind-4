@@ -2,9 +2,9 @@ import time
 
 import pytest
 
-from asterism.archive import Archive
-from asterism.crowd import VOLUNTEERS_MAX, Crowd
-from asterism.table import Refused, Table
+from mind4.archive import Archive
+from mind4.crowd import VOLUNTEERS_MAX, Crowd
+from mind4.table import Refused, Table
 
 
 def test_the_most_wanted_column_wins():
