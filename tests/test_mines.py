@@ -121,7 +121,7 @@ def test_alone_one_hole_ends_the_game_and_shows_the_others(tmp_path):
     kept = Archive(tmp_path / "mines.json").games[0]
     assert kept["turns"] == [["G5"], ["H5"]] and kept["result"] == "lost" and len(kept["holes"]) == HOLES
     t.rematch()
-    assert t.snapshot()["open"] == {} and t.lives == 1 and t.over() is None
+    assert t.snapshot()["open"] == {} and t.lives == [1] and t.over() is None
 
 
 def test_a_clear_plate_is_won(tmp_path):
@@ -141,23 +141,41 @@ def test_two_choices_are_secret_then_open_together(tmp_path):
         t.act("G6", 0, one)
     t.act("H5", 0, two)
     state = t.snapshot()
-    assert state["last"] == ["G5", "H5"] and state["lives"] == 2 and state["seats"][0]["say"] == "mon secret"
+    assert state["last"] == ["G5", "H5"] and [s["lives"] for s in state["seats"]] == [3, 2] and state["seats"][0]["say"] == "mon secret"
     text = t.view(two)["text"]
     assert "Turn 1: One opened G5 (2), Two opened H5 (BLACK HOLE)" in text and "One: mon secret" in text
 
 
-def test_the_same_hole_chosen_twice_costs_one_life_two_holes_cost_two(tmp_path):
+def test_each_pays_for_their_own_holes_and_the_other_can_finish_alone(tmp_path):
+    t = field(tmp_path, "human", "guest")
+    token = t.join("Orion")
+    for turn, (mine, theirs) in enumerate((("H5", "H5"), ("H6", "G6"), ("H7", "G7"))):
+        t.act(mine, turn), t.act(theirs, turn, token)
+    assert t.lives == [0, 2] and t.over() is None
+    assert "P0 opened H7 (BLACK HOLE) and is OUT" in t.view(token)["text"] and "Your lives: 2" in t.view(token)["text"]
+    with pytest.raises(Refused):
+        t.act("G5", 3)
+    t.act("A1", 3, token)
+    assert t.over() == "won" and t.turns[-1] == [None, (0, 0)]
+
+
+def test_the_game_is_lost_when_everybody_is_out(tmp_path):
     t = field(tmp_path, "human", "human")
-    t.act("H5", 0), t.act("H5", 0)
-    assert t.lives == 2 and t.over() is None
-    t.act("H6", 1), t.act("H7", 1)
-    assert t.lives == 0 and t.over() == "lost"
-    t.rematch()
-    t.holes = CORNER
-    for turn, cells in enumerate((("H5", "H6"), ("I5", "I6"))):
-        for cell in cells:
-            t.act(cell, turn)
-    assert t.lives == 0, "never less than none"
+    for turn, (one, two) in enumerate((("H5", "H6"), ("H7", "H8"))):
+        t.act(one, turn), t.act(two, turn)
+    assert t.lives == [1, 1] and t.over() is None
+    t.act("H9", 2), t.act("H9", 2)
+    assert t.lives == [0, 0] and t.over() == "lost"
+
+
+def test_a_chat_with_no_life_left_is_not_waited_for(tmp_path):
+    t = field(tmp_path, "human", "chat", vote=0.05)
+    for turn, (mine, voted) in enumerate((("G5", "H5"), ("G6", "H6"), ("G7", "H7"))):
+        t.chat("a", voted), t.act(mine, turn)
+        until(lambda: len(t.turns) == turn + 1)
+    assert t.lives == [3, 0] and t.chat("a", "A1") == "ignored"
+    t.act("G8", 3)
+    assert len(t.turns) == 4, "at once: there is no vote to wait for"
 
 
 def test_nobody_chooses_before_every_seat_is_taken(tmp_path):

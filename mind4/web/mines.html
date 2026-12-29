@@ -13,7 +13,6 @@
 
 <header>
   <h1>Démineur</h1>
-  <p id="lives" hidden></p>
   <nav>
     <a href="./">Mind 4</a>
     <button id="sound" type="button" aria-pressed="true">Son</button>
@@ -25,7 +24,9 @@
   <section class="player sun" data-seat="0">
     <canvas class="emblem" aria-hidden="true"></canvas>
     <h2></h2>
+    <canvas class="lives" role="img"></canvas>
     <p class="doing"></p>
+    <p class="did"></p>
     <p class="clock" hidden></p>
     <p class="say" hidden></p>
   </section>
@@ -36,7 +37,9 @@
   <section class="player moon" data-seat="1">
     <canvas class="emblem" aria-hidden="true"></canvas>
     <h2></h2>
+    <canvas class="lives" role="img"></canvas>
     <p class="doing"></p>
+    <p class="did"></p>
     <p class="clock" hidden></p>
     <p class="say" hidden></p>
   </section>
@@ -56,7 +59,8 @@
       <fieldset class="moon"><legend>Lune, sur la même grille</legend></fieldset>
     </div>
     <p>Dix trous noirs sont cachés. Une case ouverte montre autant d'étoiles qu'il y a de trous noirs autour d'elle.
-      Seul : une vie. À deux : trois vies partagées, chacun choisit en secret et les deux cases s'ouvrent ensemble.</p>
+      Seul : une vie. À deux : trois vies chacun, vous choisissez en secret, puis vos cases s'ouvrent l'une après l'autre.
+      Qui n'a plus de vie regarde l'autre finir.</p>
     <p id="chat-help" hidden>Le chat vote en écrivant une case (D3).</p>
     <p id="guest-help" hidden>Une « Place à prendre » attend que quelqu'un s'asseye :
       <code>python -m mind4.seat join SonNom --game mines</code></p>

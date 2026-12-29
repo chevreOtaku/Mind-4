@@ -115,8 +115,9 @@ Press **Démineur**, or open `http://127.0.0.1:8790/mines.html`. Ten black holes
 (bottom left) to `I9`. An open cell shows as many stars as there are black holes around it. Open every other cell to win.
 
 - **Alone**: choose one player, and **Personne** on the other side. One life.
-- **Two on the same plate**: three lives, shared. Both choose at the same time, in secret, then both cells open together.
-  Nobody sees the other's choice, nor what they say, before that. The screen then tells who opened what, and who hit a hole.
+- **Two on the same plate**: three lives each. Both choose at the same time, in secret. Then the page shows both choices, opens
+  one, then the other, and tells who opened what. Nobody sees the other's choice, nor what they say, before that. A player with
+  no life left is out and watches the other finish; the game is lost when both are out.
 - **With the chat**: viewers vote for a cell while the other player chooses. The 20 second clock starts at the first vote, or
   when the player has chosen. If nobody votes, only the player's cell opens. A slow player keeps the vote open.
 

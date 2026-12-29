@@ -17,10 +17,10 @@ from mind4.rules import Cell, IllegalMove
 
 PROGRAMS = ("random", "careful")
 KINDS = ("human", "guest", "chat") + PROGRAMS + tuple(agents.COMMANDS)
-LIVES = {1: 1, 2: 3}                 # players -> lives, shared
-PAUSE = 1.2
+LIVES = {1: 1, 2: 3}                 # players -> lives each
+PAUSE = 5.0                          # the page takes about that long to show a turn
 RULES = (f"This is a minesweeper: {HOLES} black holes are hidden behind a 9 x 9 plate, cells A1 (bottom left) to I9 (top right). "
-         "Each turn you open one closed cell. A black hole costs a life; any other cell shows how many of its 8 neighbours hide one. "
+         "Each turn you open one closed cell. A black hole costs you a life, and with none left you are out; any other cell shows how many of its 8 neighbours hide one. "
          "The game is won when every cell without a black hole is open.")
 ANSWER = ('Answer with ONE JSON object: {"cell": "<one closed cell, like D3>", "say": "<one short sentence, in French, may be '
           'empty; it is heard once the cell is open>"}')
@@ -38,7 +38,7 @@ class Minefield(Room):
         self.opened: FrozenSet[Cell] = frozenset()
         self.turns: List[List[Optional[Cell]]] = []    # one cell per seat; None = the chat stayed silent
         self.told: List[str] = []
-        self.lives = LIVES.get(len(self.seats), 0)
+        self.lives = [LIVES[len(self.seats)]] * len(self.seats) if self.seats else []
         self._new_turn()
 
     def _new_turn(self) -> None:
@@ -53,18 +53,19 @@ class Minefield(Room):
     def over(self) -> Optional[str]:
         if not self.seats or not self.turns:
             return None
-        return "lost" if self.lives == 0 else "won" if is_clear(self.opened, self.holes) else None
+        return "lost" if not any(self.lives) else "won" if is_clear(self.opened, self.holes) else None
 
     def snapshot(self) -> Dict:
         with self.changed:
             over, last = self.over(), self.turns[-1] if self.turns else []
             return {"revision": self.revision, "game": self.game, "turn": len(self.turns), "over": over, "error": self.error,
-                    "seats": [{"kind": s["kind"], "name": s["name"], "say": s["say"], "ready": s["ready"], "chose": i in self.choices}
+                    "seats": [{"kind": s["kind"], "name": s["name"], "say": s["say"], "ready": s["ready"], "chose": i in self.choices,
+                               "lives": self.lives[i]}
                               for i, s in enumerate(self.seats)],
                     "open": {name_of(c): v for c, v in seen(self.opened, self.holes).items()},
                     "last": [cell and name_of(cell) for cell in last],
                     "holes": sorted(map(name_of, self.holes)) if over else [], "hidden": HOLES - len(self.opened & self.holes),
-                    "lives": self.lives, "lives_max": LIVES.get(len(self.seats), 0),
+                    "lives_max": LIVES.get(len(self.seats), 0),
                     "chat": self.crowd.seen(time.monotonic()) if self.crowd else None}
 
     def view(self, token: str) -> Dict:
@@ -75,13 +76,14 @@ class Minefield(Room):
                     "to_play": self._to_play(seat), "text": self._text_for(seat)}
 
     def _to_play(self, seat: int) -> bool:
-        return self._full() and self.over() is None and seat not in self.choices
+        return self._full() and self.over() is None and self.lives[seat] > 0 and seat not in self.choices
 
     def _text_for(self, seat: int) -> str:
-        lines = [f"You are {self.seats[seat]['name']}. Turn {len(self.turns) + 1}. Lives left: {self.lives}."]
+        lines = [f"You are {self.seats[seat]['name']}. Turn {len(self.turns) + 1}. Your lives: {self.lives[seat]}."]
         if len(self.seats) > 1:
-            lines.append(f"{self.seats[1 - seat]['name']} plays on the same plate, with the same lives: each of you chooses a cell without "
-                         "knowing the other's, then both open together.")
+            other = f"{self.seats[1 - seat]['name']} (lives: {self.lives[1 - seat]})"
+            lines.append(f"{other} plays on the same plate, with you: each of you chooses a cell without knowing the other's, then both open "
+                         "together. Either of you can finish it alone if the other is out.")
         return "\n".join(lines + ["", as_text(seen(self.opened, self.holes))] + (["", "So far:"] + self.told if self.told else []))
 
     # ---- writing
@@ -108,7 +110,7 @@ class Minefield(Room):
         """A human's or a guest's choice; `turn` = how many turns they had seen."""
         with self.changed:
             seat = self._seat_of(token) if token else next(
-                (i for i, s in enumerate(self.seats) if s["kind"] == "human" and i not in self.choices), None)
+                (i for i, s in enumerate(self.seats) if s["kind"] == "human" and self._to_play(i)), None)
             if seat is None or not self._to_play(seat):
                 raise Refused(409, "nothing to choose now")
             if turn != len(self.turns):
@@ -128,7 +130,7 @@ class Minefield(Room):
         with self.changed:
             if self.crowd is None:
                 raise Refused(409, "the chat has no seat in this game")
-            if not self._full() or self.over():
+            if not self._full() or self.over() or not self._voting():
                 return "ignored"
             try:
                 cell = read_cell(text, self.opened)
@@ -141,11 +143,14 @@ class Minefield(Room):
 
     # ---- a turn
 
+    def _voting(self) -> bool:
+        return any(s["kind"] == "chat" and lives > 0 for s, lives in zip(self.seats, self.lives))
+
     def _settle(self) -> None:
         """Opens the cells when every player has chosen and the vote is over. The first choice, or the first voice,
         starts the chat's clock; a slow player keeps the vote open."""
-        waited = [i for i, s in enumerate(self.seats) if s["kind"] != "chat" and i not in self.choices]
-        if self.crowd and not self.vote_over:
+        waited = [i for i, s in enumerate(self.seats) if s["kind"] != "chat" and self._to_play(i)]
+        if self._voting() and not self.vote_over:
             if self.crowd.ends is None and (self.choices or self.crowd.votes):
                 self.crowd.ends = time.monotonic() + self.crowd.vote_seconds
             if self.crowd.ends is not None and self.crowd.ends != self.crowd.armed:
@@ -170,7 +175,7 @@ class Minefield(Room):
         chosen = [cell for cell in cells if cell]
         self.holes = self.holes or hide(chosen, self.rng)
         self.opened = self.opened.union(*(opened_by(cell, self.holes) for cell in chosen))
-        self.lives = max(0, self.lives - len(self.holes.intersection(chosen)))
+        self.lives = [lives - (cell in self.holes) for lives, cell in zip(self.lives, cells)]
         self.turns.append(cells)
         self._tell(cells)
         if self.over():
@@ -184,6 +189,8 @@ class Minefield(Room):
             seat["say"] = self.choices.get(index, (None, ""))[1]
             facts.append(f"{seat['name']} " + (f"opened {name_of(cell)} ({'BLACK HOLE' if known[cell] == HOLE else known[cell]})"
                                                if cell else "opened nothing"))
+            if cell in self.holes and not self.lives[index]:
+                facts[-1] += " and is OUT"
             if seat["say"]:
                 said.append(f"  {seat['name']}: {seat['say']}")
         self.told += [f"Turn {len(self.turns)}: " + ", ".join(facts)] + said

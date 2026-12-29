@@ -98,8 +98,9 @@ code { display: block; margin-top: 6px; padding: 8px 10px; background: var(--nig
 #figures span { color: var(--soft); font-size: 16px; }
 
 /* the minesweeper */
-#lives { display: flex; align-items: center; gap: 14px; margin: 0; font: clamp(20px, 3vh, 34px)/1 Federo, serif; }
-#lives canvas { height: 1.5em; }
+.lives { height: clamp(26px, 4.2vh, 46px); margin: 6px auto 0; display: block; }
+.did { margin: 12px 0 0; font-size: clamp(18px, 2.6vh, 30px); min-height: 1.4em; }
+.did.hit { color: #ff7b6b; font-weight: 700; }
 fieldset label.off { display: none; }
 
 body.stream nav, body.stream #rematch, body.stream #retry, body.stream #naming { display: none !important; }

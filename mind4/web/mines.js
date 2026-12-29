@@ -1,5 +1,5 @@
 // The minesweeper's page: reads the table, shows it, sends what the human does. It decides nothing about the rules.
-import { INK, disc, fit, star } from "./art.js";
+import { INK, disc, fit, token } from "./art.js";
 import { Field } from "./field.js";
 import { $, GONE, connect, countDown, emblems, seatFields, sender, showHelp, soundButton, stream } from "./page.js";
 import * as sky from "./sky.js";
@@ -8,7 +8,8 @@ const KINDS = [["human", "Humain", "Joueur"], ["claude", "Claude automatique", "
   ["chat", "Le chat", "Le chat"], ["careful", "Ordinateur prudent", "Observatoire"], ["random", "Ordinateur au hasard", "Apprenti"]];
 const NOBODY = ["", "Personne", ""];
 const api = connect("/api/mines/"), send = sender(api, (next) => render(next));
-let state = null, kept = null;            // kept: this page's own choice, {game, turn, cell}, until it opens
+let state = null, latest = null, waiting = [], showing = 0;   // a turn is shown to its end before the next state
+let kept = null;                          // kept: this page's own choice, {game, turn, cell}, until it opens
 
 const field = new Field($("#board"), (cell) => {
   if (state.seats.filter((s) => s.kind === "human").length === 1) kept = { game: state.game, turn: state.turn, cell };
@@ -16,14 +17,23 @@ const field = new Field($("#board"), (cell) => {
 });
 
 const missing = () => state.seats.some((s) => !s.ready);
-const toChoose = (seat) => !missing() && !state.over && !seat.chose;
+const toChoose = (seat) => !missing() && !state.over && !seat.chose && seat.lives > 0;
 
 function doing(seat) {
   if (!seat.ready) return "Siège libre";
+  if (!seat.lives) return "Plus de vie";
   if (state.over) return "";
   if (seat.kind === "chat") return "Le chat vote : écrivez une case";
   if (seat.chose) return "A choisi";
   return missing() ? "" : seat.kind === "human" ? "À toi de choisir" : "Réfléchit…";
+}
+
+/** What this player opened last turn, in words. */
+function did(index) {
+  const cell = state.last[index], value = state.open[cell];
+  if (!cell) return "";
+  if (value === -1) return `${cell} : trou noir !`;
+  return `${cell} : ${value ? `${value} étoile${value > 1 ? "s" : ""}` : "zone libre"}`;
 }
 
 function sentence() {
@@ -37,10 +47,43 @@ function sentence() {
   return state.hidden > 1 ? `${state.hidden} trous noirs cachés` : `${state.hidden || "Aucun"} trou noir caché`;
 }
 
+const sameTurn = (a, b) => a.game === b.game && a.turn === b.turn;
+
 function render(next) {
-  if (state && next.revision < state.revision) return;
-  const still = state === null;
+  if (latest && next.revision < latest.revision) return;
+  latest = next;
+  next.at = performance.now();
+  if (waiting.length && sameTurn(waiting.at(-1), next)) waiting.pop();
+  waiting.push(next);
+  if (!showing) paint();
+}
+
+/** Shows the oldest state not shown yet. A turn just played is first shown on the plate alone: the words come after. */
+function paint() {
+  const next = waiting.shift(), still = state === null;
+  const played = !still && next.game === state.game && next.turn > state.turn;
   state = next;
+  if (played) {
+    kept = null;
+    const long = field.show({ open: state.open, last: state.last, holes: state.holes, playable: false, kept: null, votes: null, still: false });
+    countDown(0, null);
+    $("#status").textContent = "Les choix sont faits…";
+    document.querySelectorAll(".player").forEach((panel, i) => {
+      panel.querySelector(".doing").textContent = state.last[i] ? `Ouvre ${state.last[i]}` : "";
+      panel.querySelector(".did").textContent = "";
+      panel.querySelector(".say").hidden = true;
+      panel.classList.toggle("active", Boolean(state.last[i]));
+    });
+    showing = setTimeout(() => {
+      showing = 0;
+      if (waiting.length && sameTurn(waiting[0], state)) state = waiting.shift();
+      words();
+      if (waiting.length) paint();
+    }, long);
+  } else words(still);
+}
+
+function words(still = false) {
   document.querySelectorAll(".player").forEach((panel, i) => {
     const seat = state.seats[i];
     panel.style.visibility = seat ? "" : "hidden";
@@ -51,40 +94,52 @@ function render(next) {
     const say = panel.querySelector(".say");
     say.textContent = seat.say;
     say.hidden = !seat.say;
+    const line = panel.querySelector(".did");
+    line.textContent = did(i);
+    line.classList.toggle("hit", state.open[state.last[i]] === -1);
+    showLives(panel.querySelector(".lives"), seat.lives, i);
   });
   const human = !stream && state.seats.some((s) => s.kind === "human" && toChoose(s));
   if (kept && (kept.game !== state.game || kept.turn !== state.turn)) kept = null;
   const votes = state.chat && !human && Object.keys(state.chat.votes).length ? state.chat.votes : null;   // a human chooses without them
   field.show({ open: state.open, last: state.last, holes: state.holes, playable: human && !state.error, kept: human ? null : kept?.cell ?? null, votes, still });
-  countDown(state.seats.findIndex((s) => s.kind === "chat"), state.chat && !state.over ? state.chat.left : null);
-  showLives();
+  const chat = state.seats.findIndex((s) => s.kind === "chat"), left = state.chat?.left ?? null;
+  const running = left !== null && !state.over && state.seats[chat].lives > 0;
+  countDown(chat, running ? left - (performance.now() - state.at) / 1000 : null);   // it kept running while a turn was shown
   $("#status").textContent = sentence();
   $("#rematch").hidden = !state.over;
   $("#retry").hidden = !state.error;
 }
 
-function showLives() {
-  const box = $("#lives"), max = state.lives_max, left = state.lives;
-  box.hidden = !max;
-  if (!max) return;
-  const canvas = box.querySelector("canvas") ?? document.createElement("canvas");
+function showLives(canvas, left, seat) {
+  const max = state.lives_max;
   canvas.style.aspectRatio = `${max} / 1`;
-  box.replaceChildren(max > 1 ? "Vies" : "Vie", canvas);
-  box.setAttribute("aria-label", `Vies : ${left} sur ${max}`);
+  canvas.setAttribute("aria-label", `Vies : ${left} sur ${max}`);
   const { ctx, h } = fit(canvas);
   for (let i = 0; i < max; i++) {
     const x = (i + 0.5) * h;
-    if (i < left) star(ctx, x, h / 2, h * 0.12, INK.sun);
-    else disc(ctx, x, h / 2, h * 0.1, INK.plateLight);
+    if (i < left) token(ctx, seat, x, h / 2, h * 0.4);
+    else {
+      disc(ctx, x, h / 2, h * 0.4, INK.plateLight);
+      disc(ctx, x, h / 2, h * 0.33, INK.plateDark);
+    }
   }
+}
+
+/** The server was started again: nothing shown so far counts. */
+function restart() {
+  clearTimeout(showing);
+  state = latest = null;
+  waiting = [];
+  showing = 0;
 }
 
 async function follow() {
   let first = true;
   for (;;) {
     try {
-      const next = await api(state ? `state?since=${state.revision}` : "state");
-      if (state && next.revision < state.revision) state = null;   // the server was restarted
+      const next = await api(latest ? `state?since=${latest.revision}` : "state");
+      if (latest && next.revision < latest.revision) restart();
       render(next);
       if (first && !next.seats.length && !stream) openNew();
       first = false;
@@ -113,7 +168,7 @@ $("#rematch").addEventListener("click", () => send("rematch", {}));
 $("#retry").addEventListener("click", () => send("retry", {}));
 
 soundButton();
-addEventListener("resize", () => { sky.paint(); emblems(); if (state) showLives(); });
+addEventListener("resize", () => { sky.paint(); emblems(); if (state && !showing) words(true); });
 document.body.classList.toggle("stream", stream);
 sky.twinkle();
 sky.paint();

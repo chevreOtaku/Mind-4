@@ -1,10 +1,11 @@
 // The minesweeper's plate: tiles over the night. A number is that many stars; a hole swallows. It draws only while something moves.
-import { INK, TINT, disc, fit, star } from "./art.js";
+import { INK, TINT, disc, fit, star, token } from "./art.js";
 import * as sound from "./sound.js";
 
 const SIZE = 9, LETTERS = "ABCDEFGHI", HOLE = -1;
 const EDGE = 0.55;                                     // the frame around the tiles, in cells: names live there
-const RING = 55, LIFT = 260, PULSE = 600, WAVE = 100;  // ms: between two rings of an area, a tile leaving, a hole, two rings of the end
+const PICK = 1500, REST = 700;                         // ms: the choices alone on the plate, then after each player's cells
+const RING = 110, LIFT = 420, PULSE = 700, WAVE = 130; // ms: between two rings of an area, a tile leaving, a hole, two rings of the end
 const COLOR = [null, "#8fd0ff", "#9be7a8", "#ffa08c", "#7fa6ff", "#cfa2ff", "#7ff0ee", "#ff6f96", "#58dcae"];
 const PLACES = {                                        // like a die, up to 8
   1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
@@ -18,9 +19,25 @@ const placeOf = (name) => [LETTERS.indexOf(name[0]), Number(name[1]) - 1];
 const nameOf = (c, r) => LETTERS[c] + (r + 1);
 const distance = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 
+const near = (a, b) => a !== b && distance(placeOf(a), placeOf(b)) === 1;
+/** What one choice opens, from what is open afterwards: name -> how many rings away. */
+function areaOf(name, open) {
+  const area = { [name]: 0 }, todo = [name];
+  for (const here of todo) {
+    if (open[here] !== 0) continue;
+    for (const next of Object.keys(open)) {
+      if (near(here, next) && !(next in area)) {
+        area[next] = distance(placeOf(name), placeOf(next));
+        todo.push(next);
+      }
+    }
+  }
+  return area;
+}
+
 export class Field {
   constructor(canvas, onPick) {
-    Object.assign(this, { canvas, onPick, open: {}, since: {}, last: [], holes: [], ended: null, playable: false, hover: null, kept: null, votes: null, frame: 0 });
+    Object.assign(this, { canvas, onPick, open: {}, since: {}, last: [], holes: [], ended: null, reveal: null, playable: false, hover: null, kept: null, votes: null, frame: 0 });
     canvas.addEventListener("pointermove", (e) => this.point(this.cellAt(e)));
     canvas.addEventListener("pointerleave", () => this.point(null));
     canvas.addEventListener("click", (e) => this.pick(this.cellAt(e)));
@@ -29,29 +46,36 @@ export class Field {
   }
 
   /** open: {D3: 2}; last: the cells just chosen, one per seat (or null); holes: every hole once it is over;
-      kept: the cell this page chose, still closed; votes: {D3: 4} or null; still: show it with no movement */
+      kept: the cell this page chose, still closed; votes: {D3: 4} or null; still: show it with no movement.
+      Returns how long the turn takes to be shown, ms: the choices first, then each player's cells, one player after the other. */
   show({ open, last, holes, playable, kept, votes, still }) {
     const now = performance.now(), quiet = still || calm.matches;
     const fresh = Object.keys(open).filter((name) => !(name in this.open));
-    const chosen = last.filter(Boolean).map(placeOf);
     if (Object.keys(this.open).some((name) => !(name in open))) this.since = {};
-    let latest = now;
-    const rings = new Set();
-    for (const name of fresh) {
-      const far = chosen.length ? Math.min(...chosen.map((cell) => distance(cell, placeOf(name)))) : 0;
-      this.since[name] = quiet ? -1e6 : now + far * RING;
-      latest = Math.max(latest, this.since[name]);
-      rings.add(Math.min(far, 5));
-    }
+    let clock = now;
     if (fresh.length && !quiet) {
-      rings.forEach((far) => sound.open(far));
-      if (fresh.some((name) => open[name] === HOLE)) sound.swallow();
+      clock += PICK;
+      this.reveal = { start: now, open: clock };
+      last.filter(Boolean).forEach((name) => {
+        const area = Object.entries(areaOf(name, open)).filter(([cell]) => fresh.includes(cell) && !(this.since[cell] >= now));
+        if (!area.length) return;
+        const rings = [...new Set(area.map(([, far]) => far))], start = clock;
+        area.forEach(([cell, far]) => { this.since[cell] = start + far * RING; });
+        if (open[name] === HOLE) sound.swallow((start - now) / 1000);
+        else rings.forEach((far) => sound.open(Math.min(far, 5), (start - now + far * RING) / 1000));
+        clock = start + Math.max(...rings) * RING + LIFT + REST;
+      });
     }
+    for (const name of fresh) this.since[name] ??= quiet ? -1e6 : clock;
     if (!holes.length) this.ended = null;
-    else this.ended ??= { start: quiet ? -1e6 : latest + LIFT, from: chosen.find((c) => open[nameOf(...c)] === HOLE) ?? chosen[0] };
+    else {
+      const chosen = last.filter(Boolean), hit = chosen.find((name) => open[name] === HOLE);
+      this.ended ??= { start: quiet ? -1e6 : clock, from: placeOf(hit ?? chosen[0]) };
+    }
     Object.assign(this, { open, last, holes, playable, kept, votes });
     this.canvas.classList.toggle("playable", playable);
     this.wake();
+    return clock - now;
   }
 
   // ---- input
@@ -119,7 +143,11 @@ export class Field {
     }
     moving = this.drawEnd(ctx, now, u, raised) || moving;
     raised.forEach(([x, y, size]) => this.drawHole(ctx, x, y, u * 0.34 * size));
-    if (!moving) this.drawLast(ctx, u);
+    if (!this.ended || now < this.ended.start) this.drawLast(ctx, u);
+    if (this.reveal && now < this.reveal.open) {
+      this.drawChoices(ctx, u, within((now - this.reveal.start) / 300));
+      moving = true;
+    }
     this.drawVotes(ctx, u);
     this.drawAim(ctx, u);
     return moving;
@@ -209,6 +237,7 @@ export class Field {
   /** The end: every hole shows itself, ring after ring from the one that was hit. */
   drawEnd(ctx, now, u, raised) {
     if (!this.ended) return false;
+    if (now < this.ended.start) return true;           // the last turn is still being shown
     let moving = false;
     raised.length = 0;
     for (const name of this.holes) {
@@ -223,7 +252,16 @@ export class Field {
     return moving;
   }
 
-  /** Who opened what, last turn: one ring in each player's colour. */
+  /** Both choices at last, each under its player's emblem, before anything opens. */
+  drawChoices(ctx, u, part) {
+    this.last.forEach((name, seat) => {
+      if (!name) return;
+      const twice = this.last[0] === this.last[1], [x, y] = this.corner(...placeOf(name));
+      token(ctx, seat, x + u * (twice ? 0.28 + 0.44 * seat : 0.5), y + u / 2, u * (twice ? 0.24 : 0.4) * (0.4 + 0.6 * part));
+    });
+  }
+
+  /** Who opened what, last turn: one ring in each player's colour, and their emblem in a corner. */
   drawLast(ctx, u) {
     this.last.forEach((name, seat) => {
       if (!name) return;
@@ -233,6 +271,7 @@ export class Field {
       ctx.lineWidth = u * 0.055;
       ctx.strokeStyle = TINT[seat];
       ctx.stroke();
+      token(ctx, seat, x + u * (seat ? 0.86 : 0.14), y + u * 0.14, u * 0.15);
     });
   }
 
