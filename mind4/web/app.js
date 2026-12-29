@@ -1,36 +1,13 @@
 // The page: reads the table, shows it, sends what the human does. It decides nothing about the rules.
-import { TINT, figure, fit, token } from "./art.js";
+import { TINT, figure, fit } from "./art.js";
 import { Board } from "./board.js";
+import { $, GONE, connect, countDown, emblems, seatFields, sender, showHelp, soundButton, stream } from "./page.js";
 import * as sky from "./sky.js";
-import * as sound from "./sound.js";
 
-const $ = (selector) => document.querySelector(selector);
 const KINDS = [["human", "Humain", "Joueur"], ["easy", "Ordinateur facile", "Apprenti"], ["normal", "Ordinateur normal", "Astronome"],
   ["hard", "Ordinateur fort", "Observatoire"], ["claude", "Claude automatique", "Claude auto"], ["guest", "Place à prendre", "Invité"], ["chat", "Le chat", "Le chat"]];
-const LEVELS = ["easy", "normal", "hard"];
-const stream = new URLSearchParams(location.search).has("stream");
-let state = null, constellations = 0, busy = false;
-
-async function api(path, body) {
-  const options = body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  const reply = await fetch(`/api/${path}`, options);
-  const data = await reply.json();
-  if (!reply.ok) throw new Error(data.error);
-  return data;
-}
-
-async function send(path, body) {
-  if (busy) return;
-  busy = true;
-  try {
-    render(await api(path, body));
-  } catch (error) {
-    if (error instanceof TypeError) $("#status").textContent = "La table ne répond plus : relance le jeu.";
-    else render(await api("state"));
-  } finally {
-    busy = false;
-  }
-}
+const api = connect("/api/"), send = sender(api, (next) => render(next));
+let state = null, constellations = 0;
 
 const board = new Board($("#board"), (column) => send("play", { cell: "ABCDEFG"[column], turn: state.moves.length }));
 
@@ -102,23 +79,10 @@ function volunteers(list, waiting) {
   if (waiting.length > SHOWN) list.append(Object.assign(document.createElement("li"), { textContent: `et ${waiting.length - SHOWN} de plus` }));
 }
 
-/** The chat's clock and its votes. The server decides when time is up; the page only counts down. */
-let ticking = 0;
 function showChat(chat) {
-  clearInterval(ticking);
   const seat = state.seats.findIndex((s) => s.kind === "chat"), playing = chat && state.turn === seat;
   board.poll(playing && Object.keys(chat.votes).length ? { counts: chat.votes, side: seat } : null);
-  document.querySelectorAll(".clock").forEach((clock) => { clock.hidden = true; });
-  if (!playing || chat.left === null) return;
-  const clock = document.querySelectorAll(".clock")[seat], end = performance.now() + chat.left * 1000;
-  const tick = () => {
-    const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
-    clock.textContent = left;
-    clock.classList.toggle("last", left <= 5);
-  };
-  tick();
-  clock.hidden = false;
-  ticking = setInterval(tick, 200);
+  countDown(seat, playing ? chat.left : null);
 }
 
 /** The game just won is on the board itself: it joins the sky behind when the next one begins. */
@@ -143,7 +107,7 @@ async function follow() {
       if (game === null && !next.seats.length && !stream) openNew();
       game = next.game;
     } catch (error) {
-      $("#status").textContent = "La table ne répond plus : relance le jeu.";
+      $("#status").textContent = GONE;
       await new Promise((done) => setTimeout(done, 2000));
     }
   }
@@ -151,32 +115,7 @@ async function follow() {
 
 // ---- a new game
 
-function seatFields(fieldset, index) {
-  const saved = JSON.parse(localStorage.getItem(`mind4-seat-${index}`) ?? "null") ?? { kind: index ? "normal" : "human", name: "" };
-  const kind = document.createElement("select"), name = document.createElement("input");
-  kind.append(...KINDS.map(([value, label]) => new Option(label, value, false, value === saved.kind)));
-  name.maxLength = 32;
-  name.value = saved.name;
-  const suggest = () => {
-    name.placeholder = KINDS.find(([value]) => value === kind.value)[2];
-    const chosen = [...document.querySelectorAll("#new select")].map((s) => s.value);
-    $("#guest-help").hidden = !chosen.includes("guest");
-    $("#chat-help").hidden = !chosen.includes("chat");
-  };
-  kind.addEventListener("change", () => { name.value = ""; suggest(); });
-  for (const [text, field] of [["Joueur", kind], ["Nom", name]]) {
-    const label = document.createElement("label");
-    label.append(text, field);
-    fieldset.append(label);
-  }
-  suggest();
-  return () => {
-    localStorage.setItem(`mind4-seat-${index}`, JSON.stringify({ kind: kind.value, name: name.value }));
-    return { kind: kind.value, name: name.value.trim() || name.placeholder };
-  };
-}
-
-const seats = [...document.querySelectorAll("#new fieldset")].map(seatFields);
+const seats = [...document.querySelectorAll("#new fieldset")].map((fieldset, i) => seatFields(fieldset, `mind4-seat-${i}`, KINDS, i ? "normal" : "human", showHelp));
 function openNew() {
   if (!$("#new").open) $("#new").showModal();
 }
@@ -213,15 +152,7 @@ $("#open-sky").addEventListener("click", async () => {
     figure(ctx, shapes[i], at, unit * 1.3, TINT[shapes[i].side]);
   });
 });
-$("#sound").setAttribute("aria-pressed", sound.enabled);
-$("#sound").addEventListener("click", (event) => event.currentTarget.setAttribute("aria-pressed", sound.toggle()));
-
-function emblems() {
-  document.querySelectorAll(".emblem").forEach((canvas, side) => {
-    const { ctx, w } = fit(canvas);
-    token(ctx, side, w / 2, w / 2, w * 0.47);
-  });
-}
+soundButton();
 addEventListener("resize", () => { sky.paint(); emblems(); });
 document.body.classList.toggle("stream", stream);
 sky.twinkle();

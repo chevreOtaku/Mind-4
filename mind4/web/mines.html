@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démineur, Mind 4</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="twinkles" aria-hidden="true"></div>
+
+<header>
+  <h1>Démineur</h1>
+  <p id="lives" hidden></p>
+  <nav>
+    <a href="./">Mind 4</a>
+    <button id="sound" type="button" aria-pressed="true">Son</button>
+    <button id="open-new" type="button">Nouvelle partie</button>
+  </nav>
+</header>
+
+<main>
+  <section class="player sun" data-seat="0">
+    <canvas class="emblem" aria-hidden="true"></canvas>
+    <h2></h2>
+    <p class="doing"></p>
+    <p class="clock" hidden></p>
+    <p class="say" hidden></p>
+  </section>
+  <div id="stage">
+    <canvas id="board" tabindex="0" role="application"
+      aria-label="Plaque de 9 colonnes A à I et 9 lignes. Flèches pour choisir une case, Entrée pour l'ouvrir."></canvas>
+  </div>
+  <section class="player moon" data-seat="1">
+    <canvas class="emblem" aria-hidden="true"></canvas>
+    <h2></h2>
+    <p class="doing"></p>
+    <p class="clock" hidden></p>
+    <p class="say" hidden></p>
+  </section>
+</main>
+
+<footer>
+  <p id="status" role="status"></p>
+  <button id="retry" type="button" hidden>Redemander</button>
+  <button id="rematch" type="button" hidden>Rejouer</button>
+</footer>
+
+<dialog id="new">
+  <form method="dialog">
+    <h2>Qui joue ?</h2>
+    <div class="seats">
+      <fieldset class="sun"><legend>Soleil</legend></fieldset>
+      <fieldset class="moon"><legend>Lune, sur la même grille</legend></fieldset>
+    </div>
+    <p>Dix trous noirs sont cachés. Une case ouverte montre autant d'étoiles qu'il y a de trous noirs autour d'elle.
+      Seul : une vie. À deux : trois vies partagées, chacun choisit en secret et les deux cases s'ouvrent ensemble.</p>
+    <p id="chat-help" hidden>Le chat vote en écrivant une case (D3).</p>
+    <p id="guest-help" hidden>Une « Place à prendre » attend que quelqu'un s'asseye :
+      <code>python -m mind4.seat join SonNom --game mines</code></p>
+    <p class="actions"><button value="cancel" formnovalidate>Annuler</button>
+      <button id="start" value="start" class="main">Commencer</button></p>
+  </form>
+</dialog>
+
+<script type="module" src="mines.js"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import json
 import shutil
 import subprocess
 import tempfile
-from typing import Callable, List, Optional
+from typing import Any, Callable, List, Optional
 
 from mind4.rules import IllegalMove, Moves, as_text, read_cell
 
@@ -59,16 +59,20 @@ def move_prompt(moves: Moves, talk: List[str]) -> str:
     return f"{RULES}\nYou are {sign}, your opponent is {other}. It is your turn.\n\n{as_text(moves)}{said}\n\n{ANSWER}"
 
 
-def ask_move(ask: Callable[[str], str], moves: Moves, talk: List[str]):
-    """(column 0-6, what it says)"""
-    prompt = move_prompt(moves, talk)
+def ask_cell(ask: Callable[[str], str], prompt: str, read: Callable[[object], Any], answer: str):
+    """(the cell as `read` understands it, what it says). `read` raises IllegalMove with the reason."""
     for _ in range(TRIES):
         reply = parse(ask(prompt)) or {}
         try:
-            return read_cell(reply.get("cell"), moves), str(reply.get("say") or "")
+            return read(reply.get("cell")), str(reply.get("say") or "")
         except IllegalMove as reason:
-            prompt += f"\n\nYour answer cannot be played: {reason}. {ANSWER}"
+            prompt += f"\n\nYour answer cannot be played: {reason}. {answer}"
     raise AgentFailed(f"{TRIES} answers that cannot be played")
+
+
+def ask_move(ask: Callable[[str], str], moves: Moves, talk: List[str]):
+    """(column 0-6, what it says)"""
+    return ask_cell(ask, move_prompt(moves, talk), lambda cell: read_cell(cell, moves), ANSWER)
 
 
 def ask_name(ask: Callable[[str], str], moves: Moves) -> str:

@@ -11,6 +11,8 @@
     POST /api/chat     {"user", "text", "host"?: true}   -> {"result"}   one message of a chat that holds a seat
     POST /api/retry    {}
 
+The minesweeper is a second table: the same paths under /api/mines/ (no sky, no name; `turn` = turns seen; one or two seats).
+
 A chat is plugged in by a program of yours that forwards each message. It alone knows who the host is (`host`), and the
 `user` it gives is shown on screen: give a nickname already checked, never raw text.
 
@@ -22,20 +24,26 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
 from mind4.rules import IllegalMove
-from mind4.table import Refused, Table
+from mind4.minefield import Minefield
+from mind4.room import Refused, Room
+from mind4.table import Table
 
 WEB = Path(__file__).parent / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".ttf": "font/ttf", ".svg": "image/svg+xml"}
 LONG_POLL = 20.0
 BODY_MAX = 20_000
+MINES = "/api/mines/"
 
 
-def answer(table: Table, method: str, path: str, query: dict, body: dict, token: str):
-    """The whole API without the network: (status, JSON)."""
+def answer(table: Room, method: str, path: str, query: dict, body: dict, token: str):
+    """The whole API of one table, without the network: (status, JSON)."""
+    if path in ("/api/sky", "/api/name") and not isinstance(table, Table):
+        return 404, {"error": "no such path"}
     if (method, path) == ("GET", "/api/state"):
         return 200, table.wait(int(query["since"][0]), LONG_POLL) if "since" in query else table.snapshot()
     if (method, path) == ("GET", "/api/sky"):
@@ -62,7 +70,7 @@ def answer(table: Table, method: str, path: str, query: dict, body: dict, token:
     return 200, table.snapshot()
 
 
-def make_server(table: Table, port: int) -> ThreadingHTTPServer:
+def make_server(table: Table, port: int, mines: Optional[Minefield] = None) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -97,7 +105,10 @@ def make_server(table: Table, port: int) -> ThreadingHTTPServer:
             token = (self.headers.get("Authorization") or "").replace("Bearer ", "", 1)
             try:
                 body = self._body() if method == "POST" else {}
-                self._json(*answer(table, method, url.path, parse_qs(url.query), body, token))
+                room, path = table, url.path
+                if mines and path.startswith(MINES):
+                    room, path = mines, "/api/" + path[len(MINES):]
+                self._json(*answer(room, method, path, parse_qs(url.query), body, token))
             except Refused as refusal:
                 self._json(refusal.status, {"error": str(refusal)})
             except (IllegalMove, ValueError) as error:

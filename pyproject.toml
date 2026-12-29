@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mind4"
 version = "0.1.0"
-description = "Four stars in a row, for people and AIs. Every win leaves a constellation in the sky."
+description = "Four stars in a row, for people and AIs. Every win leaves a constellation in the sky. With a minesweeper on the same table."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []

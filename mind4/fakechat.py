@@ -1,9 +1,10 @@
 """A made-up chat, to try the vote and the challenger with no stream:
 
     python -m mind4.fakechat
+    python -m mind4.fakechat --game mines
 
 Invented viewers vote and volunteer by themselves. What YOU type here is sent as the host: `!challenger 2`, `!vote`,
-`!nom Le Cerf-volant`."""
+`!nom Le Cerf-volant`. (The minesweeper has no host command: you vote like anybody.)"""
 
 import argparse
 import random
@@ -11,7 +12,8 @@ import sys
 import threading
 import time
 
-from mind4.seat import BASE, call
+from mind4.mines import GRID, name_of
+from mind4.seat import BASE, MINES, call
 
 VIEWERS = ("Luciole", "Comete", "Pixel", "Marmotte", "Biscuit", "Nebula", "Tortue", "Cassis", "Orage", "Mirabelle",
            "Fennec", "Caramel")
@@ -33,13 +35,24 @@ def line_of(viewer: str, state: dict, rng: random.Random) -> str:
     return "ABCDEFG"[column] + rng.choice(("", str(state["moves"].count(column) + 1)))
 
 
-def viewers(base: str, pace: float, rng: random.Random) -> None:
+def mines_line(state: dict, rng: random.Random) -> str:
+    """The viewers hesitate between a few cells, the same for all during a turn."""
+    if rng.random() < 0.12:
+        return rng.choice(NOISE)
+    closed = [name_of(cell) for cell in GRID if name_of(cell) not in state["open"]]
+    if state["over"] or not all(s["ready"] for s in state["seats"]) or not closed:
+        return ""
+    ideas = random.Random(f"{state['game']}-{state['turn']}").sample(closed, min(4, len(closed)))
+    return rng.choices(ideas, weights=range(len(ideas), 0, -1))[0]
+
+
+def viewers(base: str, api: str, pace: float, rng: random.Random) -> None:
     while True:
         time.sleep(rng.uniform(0.3, 1.0) * pace)
-        state, viewer = call(base, "/api/state"), rng.choice(VIEWERS)
-        text = line_of(viewer, state, rng) if state.get("chat") else ""
+        state, viewer = call(base, api + "state"), rng.choice(VIEWERS)
+        text = "" if not state.get("chat") else mines_line(state, rng) if api == MINES else line_of(viewer, state, rng)
         if text:
-            answer = call(base, "/api/chat", {"user": viewer, "text": text})["result"]
+            answer = call(base, api + "chat", {"user": viewer, "text": text})["result"]
             print(f"{viewer}: {text}   -> {answer}", flush=True)
 
 
@@ -48,15 +61,17 @@ def main() -> None:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", default=BASE)
     parser.add_argument("--pace", type=float, default=1.0, help="2 = a chat twice as slow")
+    parser.add_argument("--game", choices=("stars", "mines"), default="stars")
     args = parser.parse_args()
+    api = MINES if args.game == "mines" else "/api/"
     sys.stdout.reconfigure(encoding="utf-8")
-    call(args.base, "/api/state")
+    call(args.base, api + "state")
     print("Faux chat ouvert. Tape ta commande d'hote : !challenger 2, !vote, !nom ... (Ctrl+C pour fermer)")
-    threading.Thread(target=viewers, args=(args.base, args.pace, random.Random()), daemon=True).start()
+    threading.Thread(target=viewers, args=(args.base, api, args.pace, random.Random()), daemon=True).start()
     try:
         for text in sys.stdin:
             if text.strip():
-                print("  HOTE ->", call(args.base, "/api/chat", {"user": "hote", "text": text, "host": True})["result"])
+                print("  HOTE ->", call(args.base, api + "chat", {"user": "hote", "text": text, "host": True})["result"])
         threading.Event().wait()
     except KeyboardInterrupt:
         pass

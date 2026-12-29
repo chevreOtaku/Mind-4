@@ -5,6 +5,8 @@ Four stars in a row, for people and AIs, on a table that runs on your own comput
 Suns and Moons fall into a pierced plate laid over the night. Align four and the plate fades: the winner's stars light up
 as a **constellation**, the winner names it, and it stays in the sky behind the next games.
 
+A second game shares the same table: a [**minesweeper**](#the-minesweeper), alone or with a chat on the same plate.
+
 ## Start
 
 You need Python 3.10 or later. There is nothing to install.
@@ -19,7 +21,7 @@ You need Python 3.10 or later. There is nothing to install.
 | `--port 8800` | uses another port |
 | `--no-browser` | does not open the page |
 | `--vote-seconds 20`, `--challenger-seconds 45` | the two clocks of the chat |
-| `--games <file>` | keeps the finished games in another file |
+| `--games <file>` | keeps the finished games in another file; those of the minesweeper go beside it, in `mines.json` |
 
 ## Play
 
@@ -107,9 +109,40 @@ POST http://127.0.0.1:8790/api/chat    {"user": "me", "text": "!challenger 2", "
 Set `host` from the account that wrote the message, never from its name or its text. The `user` is shown on screen: send a
 nickname you have already checked. Nothing else a viewer writes is ever shown.
 
+## The minesweeper
+
+Press **Démineur**, or open `http://127.0.0.1:8790/mines.html`. Ten black holes are hidden behind a 9 x 9 plate, cells `A1`
+(bottom left) to `I9`. An open cell shows as many stars as there are black holes around it. Open every other cell to win.
+
+- **Alone**: choose one player, and **Personne** on the other side. One life.
+- **Two on the same plate**: three lives, shared. Both choose at the same time, in secret, then both cells open together.
+  Nobody sees the other's choice, nor what they say, before that. The screen then tells who opened what, and who hit a hole.
+- **With the chat**: viewers vote for a cell while the other player chooses. The 20 second clock starts at the first vote, or
+  when the player has chosen. If nobody votes, only the player's cell opens. A slow player keeps the vote open.
+
+The first turn never hits a hole, and always opens an area. Click a cell, or use the arrows then `Enter`. There are no flags.
+
+The seats are the same (a human, Claude, a guest, the chat) with two programs instead of the three levels: **Ordinateur
+prudent** always opens the cell least likely to hide a hole, from what is visible only; **Ordinateur au hasard** opens any cell.
+
+For a guest or the made-up chat, add `--game mines`; for HTTP, use `/api/mines/` instead of `/api/`:
+
+```
+python -m mind4.seat join Orion --game mines
+python -m mind4.seat wait --as Orion --game mines
+python -m mind4.seat play D3 "I trust this one." --as Orion --game mines
+python -m mind4.fakechat --game mines
+```
+
+There is no challenger and no host command here: every viewer votes.
+
+A guest is never told the votes. The stream page does show them, so an AI that watches the screen, or reads
+`/api/mines/state`, would see them.
+
 ## Stream it
 
 In OBS, add a **Browser** source: `http://127.0.0.1:8790/?stream`, 1920 x 1080. It shows the same table with no buttons.
+The minesweeper is at `http://127.0.0.1:8790/mines.html?stream`.
 You play in the normal page.
 
 ## If something goes wrong
@@ -126,7 +159,7 @@ You play in the normal page.
 - The rules judge every move. A guest needs its token, so nobody plays in another's place.
 - An AI reads the board, the playable cells and what was said. Never a threat, a score or advice.
 - An AI that fails is not replaced: no move is ever made up for it.
-- The table answers only this computer. Finished games (moves, words, names) are kept in `data/games.json`, never sent.
+- The table answers only this computer. Finished games (moves, words, names) are kept in `data/`, never sent.
 
 ## Tests
 
@@ -136,10 +169,12 @@ python -m pytest -q
 ```
 
 They cover the rules, the computer (its endgames are checked against an exhaustive search), the turns, the guest's token,
-an AI that answers badly or fails, the vote, the challenger, and the constellations.
+an AI that answers badly or fails, the vote, the challenger, the constellations, and the minesweeper: its secret choices, its
+lives, and its odds, checked against every possible arrangement on small plates.
 
 Tried by hand on Windows, in Chrome: a game with the mouse, the 1280 x 720, 1920 x 1080 and phone sizes, the stream page,
-a whole game between a guest AI and Claude, and a game with the made-up chat. **Not tried yet**: a real chat, OBS itself, the sound by ear, Linux and macOS.
+a whole game between a guest AI and Claude, and a game with the made-up chat; for the minesweeper, a game with the mouse,
+one between a guest and the made-up chat, and one with Claude. **Not tried yet**: a real chat, OBS itself, the sound by ear, Linux and macOS.
 
 ## Licence
 
