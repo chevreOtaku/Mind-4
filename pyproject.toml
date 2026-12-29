@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asterism"
+version = "0.1.0"
+description = "Four stars in a row, for people and AIs. Every win leaves a constellation in the sky."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+asterism = "asterism.__main__:main"
+
+[tool.setuptools]
+packages = ["asterism"]
+
+[tool.setuptools.package-data]
+asterism = ["web/*", "web/fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
