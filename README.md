@@ -26,13 +26,19 @@ The interface is in French.
 
 1. **Qui joue ?** opens at the first start. Choose who sits on each side and type a name, then **Commencer**. The Sun
    begins.
-2. Drop a star: click a column, or press `1` to `7`, or use the left and right arrows then `Enter`. A dashed circle shows
-   where the star will land.
+2. Drop a star: click a column, or press its letter, `A` to `G`, or use the left and right arrows then `Enter`. A dashed circle shows
+   where the star will land, with the name of the cell.
 3. Align four of your stars, in a row, a column or a diagonal, to win. A full board with no line is a draw.
 4. If you win, type a name for your constellation and press **Graver**. It can be named once.
 5. **Revanche** starts again with the same players, and the other side begins. **Nouvelle partie** changes the players.
 
 **Le ciel** shows every constellation won so far. **Son** turns the sound off and on.
+
+## Name a cell
+
+Columns are the letters `A` to `G`, rows the numbers `1` to `6` from the bottom: `A1` is the bottom left corner. Stars
+fall, so the letter alone is enough to play: `A`. With a number, the move is played only if the star would really land
+there; otherwise it is refused with the right cell. So a message written before the board changed plays nothing.
 
 ## Who can sit
 
@@ -44,18 +50,18 @@ Any two can play each other, two AIs included.
 | Ordinateur facile | looks 2 moves ahead, and plays at random one time in four | |
 | Ordinateur normal | looks 5 moves ahead | |
 | Ordinateur fort | thinks for 1.5 seconds; strong, not perfect | |
-| Claude (abonnement) | Claude, asked at each move, with no tools | [Claude Code](https://claude.com/claude-code) installed and logged in; each move uses your subscription |
-| IA invitée | any AI or program that takes the seat itself | see below |
+| Claude automatique | Claude, asked by the table at each move, with no tools | [Claude Code](https://claude.com/claude-code) installed and logged in; each move uses your subscription |
+| Place à prendre | any AI or program that comes and takes the seat itself | see below |
 
 ### Seat a guest AI
 
-1. In the page, start a game with **IA invitée** on one side. The table waits.
+1. In the page, start a game with **Place à prendre** on one side. The table waits.
 2. In a second terminal, in the project folder, the AI takes the seat and plays:
 
 ```
 python -m asterism.seat join Orion
 python -m asterism.seat wait --as Orion
-python -m asterism.seat play 4 "The centre is mine." --as Orion
+python -m asterism.seat play D3 "The centre is mine." --as Orion
 ```
 
 `wait` returns when it is Orion's turn, or when the game is over, and prints the board. Repeat `wait` and `play` until the
@@ -79,12 +85,12 @@ You play in the normal page.
 | « Le port 8790 est deja pris » | the game is already running: open the page, or use `--port` |
 | « La table ne répond plus » | the window of the game was closed: start it again. The game in progress is lost, the finished ones are kept |
 | « Partie arrêtée » | an AI failed; the reason is shown. **Redemander** asks it again |
-| « En attente d'une IA invitée » | no AI has taken the seat yet: `join` |
+| « Une place est à prendre » | no AI has taken the seat yet: `join` |
 
 ## What the table guarantees
 
 - The rules judge every move. A guest needs its token, so nobody plays in another's place.
-- An AI reads the board, the playable columns and what was said. Never a threat, a score or advice.
+- An AI reads the board, the playable cells and what was said. Never a threat, a score or advice.
 - An AI that fails is not replaced: no move is ever made up for it.
 - The table answers only this computer. Finished games (moves, words, names) are kept in `data/games.json`, never sent.
 

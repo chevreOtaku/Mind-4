@@ -2,7 +2,7 @@
 
     python -m asterism.seat join Claude             take the free guest seat
     python -m asterism.seat wait --as Claude        wait for your turn, then read the board
-    python -m asterism.seat play 4 "Bonjour" --as Claude
+    python -m asterism.seat play D3 "Bonjour" --as Claude
     python -m asterism.seat name "Le Cerf-volant" --as Claude     if you won
 """
 
@@ -72,10 +72,10 @@ def main() -> None:
     if args.command == "name":
         call(args.base, "/api/name", {"name": " ".join(args.words)}, token)
         return print("named")
-    if not args.words or not args.words[0].isdigit():
-        raise SystemExit("play <column 1-7> [what you say]")
+    if not args.words:
+        raise SystemExit("play <cell, like D3> [what you say]")
     seen = call(args.base, "/api/view", token=token)
-    call(args.base, "/api/play", {"column": int(args.words[0]), "turn": len(seen["moves"]),
+    call(args.base, "/api/play", {"cell": args.words[0], "turn": len(seen["moves"]),
                                   "say": " ".join(args.words[1:])}, token)
     print("played")
 

@@ -29,7 +29,7 @@
   </section>
   <div id="stage">
     <canvas id="board" tabindex="0" role="application"
-      aria-label="Plateau, 7 colonnes. Touches 1 à 7 pour jouer, ou flèches puis Entrée."></canvas>
+      aria-label="Plateau, 7 colonnes. Touches A à G pour jouer, ou flèches puis Entrée."></canvas>
   </div>
   <section class="player moon" data-seat="1">
     <canvas class="emblem" aria-hidden="true"></canvas>
@@ -57,7 +57,7 @@
       <fieldset class="sun"><legend>Soleil, commence</legend></fieldset>
       <fieldset class="moon"><legend>Lune</legend></fieldset>
     </div>
-    <p id="guest-help" hidden>Un siège « IA invitée » attend qu'une IA s'asseye :
+    <p id="guest-help" hidden>« Claude automatique » joue tout seul. Une « Place à prendre » attend que quelqu'un s'asseye, par exemple le Claude à qui tu parles :
       <code>python -m asterism.seat join SonNom</code></p>
     <p class="actions"><button value="cancel" formnovalidate>Annuler</button>
       <button id="start" value="start" class="main">Commencer</button></p>

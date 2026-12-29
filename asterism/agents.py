@@ -7,14 +7,14 @@ import subprocess
 import tempfile
 from typing import Callable, List, Optional
 
-from asterism.rules import Moves, as_text, legal_columns
+from asterism.rules import IllegalMove, Moves, as_text, read_cell
 
 SYSTEM = "You are a player in a board game. Answer with the JSON object asked for, nothing else."
 COMMANDS = {"claude": ["claude", "-p", "--restricted", "--strict-mcp-config", "--output-format", "text",
                        "--system-prompt", SYSTEM, "--tools", ""]}
 RULES = ("You are playing a four-in-a-row game: each player drops a star into one of 7 columns, 6 rows high; the first "
          "to align four of their own (horizontal, vertical or diagonal) wins.")
-ANSWER = ('Answer with ONE JSON object: {"column": <1 to 7>, "say": "<one short sentence to your opponent, in French, '
+ANSWER = ('Answer with ONE JSON object: {"cell": "<one of the playable cells, like D3>", "say": "<one short sentence to your opponent, in French, '
           'may be empty>"}')
 TRIES = 3
 
@@ -64,10 +64,10 @@ def ask_move(ask: Callable[[str], str], moves: Moves, talk: List[str]):
     prompt = move_prompt(moves, talk)
     for _ in range(TRIES):
         reply = parse(ask(prompt)) or {}
-        column = reply.get("column")
-        if type(column) is int and column - 1 in legal_columns(moves):
-            return column - 1, str(reply.get("say") or "")
-        prompt += f"\n\nYour answer (column {column!r}) cannot be played. {ANSWER}"
+        try:
+            return read_cell(reply.get("cell"), moves), str(reply.get("say") or "")
+        except IllegalMove as reason:
+            prompt += f"\n\nYour answer cannot be played: {reason}. {ANSWER}"
     raise AgentFailed(f"{TRIES} answers that cannot be played")
 
 

@@ -6,7 +6,7 @@ import * as sound from "./sound.js";
 
 const $ = (selector) => document.querySelector(selector);
 const KINDS = [["human", "Humain", "Joueur"], ["easy", "Ordinateur facile", "Apprenti"], ["normal", "Ordinateur normal", "Astronome"],
-  ["hard", "Ordinateur fort", "Observatoire"], ["guest", "IA invitée", "Invitée"], ["claude", "Claude (abonnement)", "Claude"]];
+  ["hard", "Ordinateur fort", "Observatoire"], ["claude", "Claude automatique", "Claude auto"], ["guest", "Place à prendre", "Invité"]];
 const LEVELS = ["easy", "normal", "hard"];
 const stream = new URLSearchParams(location.search).has("stream");
 let state = null, constellations = 0, busy = false;
@@ -32,7 +32,7 @@ async function send(path, body) {
   }
 }
 
-const board = new Board($("#board"), (column) => send("play", { column: column + 1, turn: state.moves.length }));
+const board = new Board($("#board"), (column) => send("play", { cell: "ABCDEFG"[column], turn: state.moves.length }));
 
 function stones({ moves, first }) {
   const heights = Array(7).fill(0);
@@ -50,7 +50,7 @@ function sentence() {
   if (!state.seats.length) return "";
   if (state.error) return `Partie arrêtée. ${state.error}`;
   const free = state.seats.find((s) => !s.ready);
-  if (free) return "En attente d'une IA invitée";
+  if (free) return "Une place est à prendre";
   if (state.draw) return "Ciel voilé : match nul";
   if (state.winner === null) return `Au tour de ${state.seats[state.turn].name}`;
   const { name, kind } = state.seats[state.winner];

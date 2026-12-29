@@ -2,7 +2,8 @@
 import { INK, TINT, disc, figure, fit, token } from "./art.js";
 import * as sound from "./sound.js";
 
-const COLUMNS = 7, ROWS = 6;
+const COLUMNS = 7, ROWS = 6, LETTERS = "ABCDEFG";
+const SIDE = 0.48;                     // the plate's margin beside the columns, in cells: the row numbers live there
 const GRAVITY = 62, BOUNCE = 0.3;      // cells per second squared; speed kept at the first landing
 const TRACE = 900, HOLD = 1700, DISSOLVE = 1500;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -77,7 +78,9 @@ export class Board {
   }
 
   key(event) {
-    if (/^[1-7]$/.test(event.key)) return this.pick(Number(event.key) - 1);
+    if (/^[a-g]$/i.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      return this.pick(LETTERS.indexOf(event.key.toUpperCase()));
+    }
     if (event.key === "ArrowLeft") this.point(((this.hover ?? 4) + 6) % 7);
     else if (event.key === "ArrowRight") this.point(((this.hover ?? 2) + 1) % 7);
     else if (event.key === "Enter" || event.key === " ") this.pick(this.hover);
@@ -90,7 +93,7 @@ export class Board {
   resize() {
     const { ctx, w, h, ratio } = fit(this.canvas);
     if (!w || !h) return;
-    this.cell = Math.min(w / (COLUMNS + 0.7), h / (ROWS + 1.85));
+    this.cell = Math.min(w / (COLUMNS + SIDE * 2 + 0.2), h / (ROWS + 1.85));
     this.x = (w - this.cell * COLUMNS) / 2;
     this.y = (h - this.cell * (ROWS + 1.85)) / 2 + this.cell * 1.15;
     Object.assign(this, { ctx, w, h });
@@ -109,7 +112,7 @@ export class Board {
     plate.height = this.canvas.height;
     const ctx = plate.getContext("2d");
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const left = this.x - u * 0.2, top = this.y - u * 0.2, wide = u * (COLUMNS + 0.4), high = u * (ROWS + 0.75);
+    const left = this.x - u * SIDE, top = this.y - u * 0.2, wide = u * (COLUMNS + SIDE * 2), high = u * (ROWS + 0.75);
     const outline = new Path2D();
     outline.roundRect(left, top, wide, high, u * 0.28);
     ctx.save();
@@ -130,10 +133,15 @@ export class Board {
     ctx.strokeStyle = INK.line;
     ctx.stroke(outline);
     ctx.fillStyle = "#c6dde8";
-    ctx.font = `${u * 0.27}px Federo, serif`;
+    ctx.font = `${u * 0.3}px Federo, serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (let c = 0; c < COLUMNS; c++) ctx.fillText(c + 1, this.x + (c + 0.5) * u, this.y + (ROWS + 0.24) * u);
+    for (let c = 0; c < COLUMNS; c++) ctx.fillText(LETTERS[c], this.x + (c + 0.5) * u, this.y + (ROWS + 0.24) * u);
+    for (let r = 0; r < ROWS; r++) {
+      const y = this.centre(0, r)[1];
+      ctx.fillText(r + 1, this.x - u * 0.24, y);
+      ctx.fillText(r + 1, this.x + (COLUMNS + 0.24) * u, y);
+    }
     for (let c = 0; c < COLUMNS; c++) for (let r = 0; r < ROWS; r++) this.pierce(ctx, ...this.centre(c, r), u);
     return plate;
   }
@@ -278,5 +286,10 @@ export class Board {
     ctx.strokeStyle = TINT[this.aim];
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.fillStyle = TINT[this.aim];
+    ctx.font = `${u * 0.3}px Federo, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(LETTERS[this.hover] + (row + 1), x, y);
   }
 }

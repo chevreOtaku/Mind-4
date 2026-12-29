@@ -6,7 +6,7 @@ import pytest
 from asterism import agents, computer
 from asterism.archive import Archive
 from asterism.constellation import constellation
-from asterism.rules import IllegalMove, as_text, is_draw, legal_columns, play, winner, winning_lines
+from asterism.rules import LETTERS, IllegalMove, as_text, is_draw, legal_columns, play, read_cell, winner, winning_lines
 from asterism.server import make_server
 from asterism.table import Refused, Table
 
@@ -41,9 +41,18 @@ def test_a_full_column_and_nonsense_are_refused():
             play(game("111111"), bad)
 
 
-def test_a_refused_column_is_named_as_the_player_sees_it():
-    with pytest.raises(IllegalMove, match="column 7 "):
-        play(game("777777"), 6)
+@pytest.mark.parametrize("text, column", [("D3", 3), ("d3", 3), (" d 3 ", 3), ("D", 3), ("a1", 0), ("G1", 6)])
+def test_a_cell_is_read_as_people_write_it(text, column):
+    assert read_cell(text, game("44")) == column
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("D1", "lands on D3, not D1"), ("A2", "lands on A1"), ("G", "column G is full"), ("H1", "not a cell"),
+    ("A7", "not a cell"), ("A0", "not a cell"), ("4", "not a cell"), ("DD", "not a cell"), ("bad", "not a cell"),
+    ("", "not a cell"), (None, "not a cell"), (3, "not a cell")])
+def test_a_cell_that_cannot_be_played_says_why(text, reason):
+    with pytest.raises(IllegalMove, match=reason):
+        read_cell(text, game("44777777"))
 
 
 def test_two_tables_never_share_a_port(tmp_path):
@@ -130,8 +139,8 @@ def test_a_constellation_holds_every_star_of_the_winner_in_one_piece():
 
 def test_the_text_for_an_ai_is_the_board_only():
     text = as_text(game("44"))
-    assert ". . . O . . .   row 2" in text and ". . . X . . .   row 1" in text
-    assert "4 (row 3)" in text
+    assert "2  . . . O . . ." in text and "1  . . . X . . .\n   A B C D E F G" in text
+    assert "Playable cells: A1 B1 C1 D3 E1 F1 G1" in text and "Moves so far: D1 D2" in text
 
 
 def table(tmp_path, answers=None):
@@ -154,7 +163,7 @@ def test_a_won_game_is_kept_named_and_the_rematch_changes_who_begins(tmp_path):
     t = table(tmp_path)
     t.new(humans())
     for column in game("1122334"):
-        t.act(column, len(t.moves))
+        t.act(LETTERS[column], len(t.moves))
     assert t.won_by() == 0
     t.christen("Le Seuil")
     with pytest.raises(Refused):
@@ -164,16 +173,16 @@ def test_a_won_game_is_kept_named_and_the_rematch_changes_who_begins(tmp_path):
     t.rematch()
     assert t.turn() == 1
     for column in game("1122334"):
-        t.act(column, len(t.moves))
+        t.act(LETTERS[column], len(t.moves))
     assert t.won_by() == 1 and t.archive.sky()[1]["winner"] == "B"
 
 
 def test_a_late_click_plays_nothing(tmp_path):
     t = table(tmp_path)
     t.new(humans())
-    t.act(3, 0)
+    t.act("D1", 0)
     with pytest.raises(Refused):
-        t.act(3, 0)
+        t.act("D1", 0)
     assert t.moves == (3,)
 
 
@@ -182,12 +191,12 @@ def test_nobody_plays_for_a_guest(tmp_path):
     t.new(humans("guest"))
     token = t.join("Invitee")
     with pytest.raises(Refused):
-        t.act(0, 0, token)
-    t.act(3, 0)
+        t.act("A1", 0, token)
+    t.act("D1", 0)
     for wrong in ("", "nope"):
         with pytest.raises(Refused):
-            t.act(3, 1, wrong)
-    t.act(3, 1, token, "salut")
+            t.act("D2", 1, wrong)
+    t.act("D2", 1, token, "salut")
     assert t.moves == (3, 3) and t.snapshot()["seats"][1]["say"] == "salut"
     assert "token" not in str(t.snapshot())
     with pytest.raises(Refused):
@@ -197,23 +206,23 @@ def test_nobody_plays_for_a_guest(tmp_path):
 def test_the_computer_answers(tmp_path):
     t = table(tmp_path)
     t.new(humans("normal"))
-    t.act(3, 0)
+    t.act("D1", 0)
     until(lambda: len(t.moves) == 2)
     assert t.turn() == 0
 
 
 def test_an_agent_plays_speaks_and_is_asked_again(tmp_path):
-    t = table(tmp_path, ["je ne sais pas", '{"column": 9}', 'Voila : {"column": 4, "say": "Au centre."}'])
+    t = table(tmp_path, ["je ne sais pas", '{"cell": "D9"}', 'Voila : {"cell": "D1", "say": "Au centre."}'])
     t.new(humans("claude"))
-    t.act(0, 0)
+    t.act("A1", 0)
     until(lambda: len(t.moves) == 2)
     assert t.moves == (0, 3) and t.snapshot()["seats"][1]["say"] == "Au centre."
 
 
 def test_an_agent_that_fails_says_so_and_no_move_is_invented(tmp_path):
-    t = table(tmp_path, ["non"] * agents.TRIES + ['{"column": 1}'])
+    t = table(tmp_path, ["non"] * agents.TRIES + ['{"cell": "A2"}'])
     t.new(humans("claude"))
-    t.act(0, 0)
+    t.act("A1", 0)
     until(lambda: t.error)
     assert t.moves == (0,)
     t.retry()
@@ -222,10 +231,10 @@ def test_an_agent_that_fails_says_so_and_no_move_is_invented(tmp_path):
 
 
 def test_an_agent_names_its_constellation(tmp_path):
-    t = table(tmp_path, ['{"column": 7}'] * 4 + ['{"name": "La Colonne"}'])
+    t = table(tmp_path, ['{"cell": "G"}'] * 4 + ['{"name": "La Colonne"}'])
     t.new(humans("claude"))
     for index, column in enumerate((0, 1, 0, 1)):
         until(lambda: len(t.moves) == 2 * index)
-        t.act(column, 2 * index)
+        t.act(LETTERS[column], 2 * index)
     until(lambda: t.name)
     assert t.won_by() == 1 and t.archive.sky()[0]["name"] == "La Colonne"

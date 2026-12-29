@@ -9,7 +9,7 @@ from typing import Callable, Dict, List, Optional
 from asterism import agents, computer
 from asterism.archive import Archive
 from asterism.constellation import constellation
-from asterism.rules import as_text, is_draw, play, winner, winning_lines
+from asterism.rules import as_text, is_draw, play, read_cell, winner, winning_lines
 
 LEVELS = ("easy", "normal", "hard")
 KINDS = ("human", "guest") + LEVELS + tuple(agents.COMMANDS)
@@ -120,7 +120,7 @@ class Table:
         elif token or self.seats[seat]["kind"] != "human":
             raise Refused(409, "not your turn")
 
-    def act(self, column: object, turn: object, token: str = "", say: object = "") -> None:
+    def act(self, cell: object, turn: object, token: str = "", say: object = "") -> None:
         """A human's or a guest's move; `turn` = how many moves they had seen, so a late click plays nothing."""
         with self.changed:
             seat = self.turn()
@@ -129,9 +129,9 @@ class Table:
             self._may_act(seat, token)
             if turn != len(self.moves):
                 raise Refused(409, "the board has changed")
-            self._play(seat, column, say)
+            self._play(seat, read_cell(cell, self.moves), say)
 
-    def _play(self, seat: int, column: object, say: object) -> None:
+    def _play(self, seat: int, column: int, say: object) -> None:
         self.moves = play(self.moves, column)
         self.error, text = "", _clean(say, SAY_MAX)
         self.seats[seat]["say"] = text

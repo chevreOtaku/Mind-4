@@ -6,7 +6,7 @@
     POST /api/new      {"seats": [{"kind", "name"}, {"kind", "name"}]}
     POST /api/rematch  {}
     POST /api/join     {"name"}        -> {"token"}
-    POST /api/play     {"column": 1-7, "turn": moves seen, "say"?}
+    POST /api/play     {"cell": "D3" or "D", "turn": moves seen, "say"?}
     POST /api/name     {"name"}
     POST /api/retry    {}
 
@@ -42,8 +42,7 @@ def answer(table: Table, method: str, path: str, query: dict, body: dict, token:
     if (method, path) == ("POST", "/api/join"):
         return 200, {"token": table.join(body.get("name"))}
     if method == "POST" and path == "/api/play":
-        column = body.get("column")
-        table.act(column - 1 if type(column) is int else column, body.get("turn"), token, body.get("say"))
+        table.act(body.get("cell"), body.get("turn"), token, body.get("say"))
     elif method == "POST" and path == "/api/new":
         table.new(body.get("seats"))
     elif method == "POST" and path == "/api/rematch":
