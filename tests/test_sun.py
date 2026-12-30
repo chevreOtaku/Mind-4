@@ -22,7 +22,7 @@ def number(word):
 def sun(tmp_path, *kinds, secret="pirate", ask=None, vote=0.15):
     table = HiddenSun(Archive(tmp_path / "sun.json"), ask_for=lambda kind: ask, pause=0, new_crowd=lambda: Crowd(vote), rng=random.Random(3))
     table.new([{"kind": kind, "name": f"{kind}-{i}"} for i, kind in enumerate(kinds)])
-    table._hide(number(secret))
+    table._hide(number(secret), secret)
     return table
 
 
@@ -207,7 +207,7 @@ def test_an_agent_reads_the_temperatures_and_never_the_secret(tmp_path):
     table = HiddenSun(Archive(tmp_path / "s.json"), ask_for=lambda kind: ask, pause=0.2, rng=random.Random(3))
     table.new([{"kind": "haiku", "name": "Haiku"}])
     with table.changed:
-        table._hide(number("pirate"))
+        table._hide(number("pirate"), "pirate")
     until(table, table.over)
     assert len(prompts) == 4 and "not in the dictionary" in prompts[1] and "already been said" in prompts[3]
     assert f"{table.degrees[number('mer')]}  mer #{table.ranks[number('mer')]}  (Haiku, turn 1)" in prompts[2] and "Vers le large" in prompts[2]
@@ -244,3 +244,38 @@ def test_the_program_ends_a_game_by_itself(tmp_path):
     table = sun(tmp_path, "explorer", "explorer")
     until(table, table.over, 60)
     assert len(table.turns) <= TURNS
+
+
+# ---- a word somebody chose
+
+def test_a_chosen_word_is_hidden_found_in_any_form_and_drawn_again_after(tmp_path):
+    table = HiddenSun(Archive(tmp_path / "sun.json"), pause=0)
+    table.new([{"kind": "guest"}], "sorciere")
+    token = table.join("Orion")
+    assert WORDS.words[table.secret] == "sorcier" and "sorci" not in str(table.snapshot()) + str(table.view(token))
+    assert table.snapshot()["chosen"] and "chose this word" in table.view(token)["text"]
+    table.act("sorcier", 0, token)
+    assert table.over() == "won" and table.snapshot()["secret"] == "sorcière"
+    table.rematch()
+    assert WORDS.words[table.secret] != "sorcier" and not table.snapshot()["chosen"]
+
+
+def test_a_bad_chosen_word_leaves_the_running_game_alone(tmp_path):
+    table = sun(tmp_path, "human")
+    table.act("bateau", 0)
+    with pytest.raises(IllegalMove):
+        table.new([{"kind": "human"}], "zzzz")
+    assert len(table.turns) == 1 and table.game == 1
+
+
+def test_only_the_games_that_hide_a_word_take_one(tmp_path):
+    from mind4.minefield import Minefield
+    from mind4.server import answer
+    from mind4.table import Table
+    for table in (Minefield(Archive(tmp_path / "m.json")), Table(Archive(tmp_path / "g.json"))):
+        with pytest.raises(Refused, match="hides no word"):
+            answer(table, "POST", "/api/new", {}, {"seats": [{"kind": "human"}] * 2, "secret": "mer"}, "")
+        assert not table.seats
+    table = HiddenSun(Archive(tmp_path / "sun.json"))
+    status, state = answer(table, "POST", "/api/new", {}, {"seats": [{"kind": "human"}], "secret": "mer"}, "")
+    assert status == 200 and state["chosen"] and table.form == "mer" and "mer" not in json.dumps(state)

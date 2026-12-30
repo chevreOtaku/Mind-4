@@ -1,8 +1,7 @@
 // The minesweeper's page: reads the table, shows it, sends what the human does. It decides nothing about the rules.
-import { INK, disc, fit, token } from "./art.js";
 import { Field } from "./field.js";
 import { $, stream } from "./page.js";
-import { chatClock, sidePanel, turnGame } from "./turns.js";
+import { chatClock, showLives, sidePanel, turnGame } from "./turns.js";
 
 const KINDS = [["human", "Humain", "Joueur"], ["claude", "Claude automatique", "Claude auto"], ["haiku", "Claude Haiku, rapide", "Haiku"], ["guest", "Place à prendre", "Invité"],
   ["chat", "Le chat", "Le chat"], ["careful", "Ordinateur prudent", "Observatoire"], ["random", "Ordinateur au hasard", "Apprenti"]];
@@ -67,7 +66,7 @@ function words(next, still) {
     const line = panel.querySelector(".did");
     line.textContent = did(i);
     line.classList.toggle("hit", state.open[state.last[i]] === -1);
-    showLives(panel.querySelector(".lives"), seat.lives, i);
+    showLives(panel.querySelector(".lives"), seat.lives, state.lives_max, i);
   });
   const human = !stream && state.seats.some((s) => s.kind === "human" && toChoose(s));
   if (kept && (kept.game !== state.game || kept.turn !== state.turn)) kept = null;
@@ -77,21 +76,6 @@ function words(next, still) {
   $("#status").textContent = sentence();
   $("#rematch").hidden = !state.over;
   $("#retry").hidden = !state.error;
-}
-
-function showLives(canvas, left, seat) {
-  const max = state.lives_max;
-  canvas.style.aspectRatio = `${max} / 1`;
-  canvas.setAttribute("aria-label", `Vies : ${left} sur ${max}`);
-  const { ctx, h } = fit(canvas);
-  for (let i = 0; i < max; i++) {
-    const x = (i + 0.5) * h;
-    if (i < left) token(ctx, seat, x, h / 2, h * 0.4);
-    else {
-      disc(ctx, x, h / 2, h * 0.4, INK.plateLight);
-      disc(ctx, x, h / 2, h * 0.33, INK.plateDark);
-    }
-  }
 }
 
 const game = turnGame({ root: "/api/mines/", storage: "mind4-mines-seat", kinds: KINDS, reveal, words, ready: () => field.resize() });

@@ -16,6 +16,7 @@
   <nav>
     <a href="./">Mind 4</a>
     <a href="mines.html">Démineur</a>
+    <a href="eclipse.html">Éclipse</a>
     <button id="sound" type="button" aria-pressed="true">Son</button>
     <button id="open-new" type="button">Nouvelle partie</button>
   </nav>
@@ -63,10 +64,14 @@
     <p>Un mot se cache derrière le soleil. Dites un mot : sa température dit s'il en est proche par le SENS. 100° : trouvé.
       0° : loin. Parmi les 1000 mots les plus proches, sa place s'affiche aussi. À deux, vous choisissez en secret, puis vos mots apparaissent l'un après l'autre. Quarante tours, et une
       lettre pour aider à partir du dixième.</p>
+    <label id="choosing">Choisir le mot secret (facultatif)
+      <input id="secret" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Tiré au hasard"></label>
+    <p id="secret-help">Il reste masqué. Celui qui le choisit laisse jouer les autres.</p>
+    <p id="secret-reply" role="alert"></p>
     <p id="chat-help" hidden>Chaque viewer écrit un mot. Le plus chaud est joué, avec le nom de son auteur.</p>
     <p id="guest-help" hidden>Une « Place à prendre » attend que quelqu'un s'asseye :
       <code>python -m mind4.seat join SonNom --game sun</code></p>
-    <p class="actions"><button value="cancel" formnovalidate>Annuler</button>
+    <p class="actions"><button id="cancel" type="button">Annuler</button>
       <button id="start" value="start" class="main">Commencer</button></p>
   </form>
 </dialog>

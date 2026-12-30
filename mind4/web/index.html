@@ -16,6 +16,7 @@
   <nav>
     <a href="mines.html">Démineur</a>
     <a href="sun.html">Soleil caché</a>
+    <a href="eclipse.html">Éclipse</a>
     <button id="open-sky" type="button">Le ciel</button>
     <button id="sound" type="button" aria-pressed="true">Son</button>
     <button id="open-new" type="button">Nouvelle partie</button>
@@ -67,7 +68,7 @@
       Toi, dans le chat : <code>!challenger 2</code> pour le choisir, <code>!vote</code> pour rendre la place à tous.</p>
     <p id="guest-help" hidden>« Claude automatique » joue tout seul. Une « Place à prendre » attend que quelqu'un s'asseye, par exemple le Claude à qui tu parles :
       <code>python -m mind4.seat join SonNom</code></p>
-    <p class="actions"><button value="cancel" formnovalidate>Annuler</button>
+    <p class="actions"><button id="cancel" type="button">Annuler</button>
       <button id="start" value="start" class="main">Commencer</button></p>
   </form>
 </dialog>

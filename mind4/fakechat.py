@@ -3,6 +3,7 @@
     python -m mind4.fakechat
     python -m mind4.fakechat --game mines
     python -m mind4.fakechat --game sun
+    python -m mind4.fakechat --game eclipse
 
 Invented viewers vote and volunteer by themselves. What YOU type here is sent as the host: `!challenger 2`, `!vote`,
 `!nom Le Cerf-volant`. (The other games have no host command: you play like anybody.)"""
@@ -13,6 +14,7 @@ import sys
 import threading
 import time
 
+from mind4.eclipse import USUAL
 from mind4.lexicon import french
 from mind4.mines import GRID, name_of
 from mind4.seat import APIS, BASE, call
@@ -58,7 +60,17 @@ def sun_line(state: dict, rng: random.Random) -> str:
     return explore(words, {words.read(g["word"])[0]: g["degrees"] for g in state["guesses"]}, state["hint"], rng)
 
 
-LINES = {"stars": line_of, "mines": mines_line, "sun": sun_line}
+def eclipse_line(state: dict, rng: random.Random) -> str:
+    """The viewers want the usual letters, not all the same."""
+    if rng.random() < 0.12:
+        return rng.choice(NOISE)
+    if state["over"] or not all(s["ready"] for s in state["seats"]):
+        return ""
+    ideas = [letter for letter in USUAL if letter not in state["letters"]][:5]
+    return rng.choices(ideas, weights=range(len(ideas), 0, -1))[0].lower()
+
+
+LINES = {"stars": line_of, "mines": mines_line, "sun": sun_line, "eclipse": eclipse_line}
 
 
 def viewers(base: str, game: str, pace: float, rng: random.Random) -> None:

@@ -19,6 +19,7 @@ class Together(Room):
 
     def __init__(self, ask_for: Callable, pause: float, new_crowd: Callable):
         super().__init__(("human", "guest", "chat") + self.programs + tuple(agents.COMMANDS), ask_for, pause, new_crowd)
+        self.chosen = None             # the secret somebody chose for this game, or None: it is drawn
         self._clear()
 
     # ---- what each game says
@@ -36,6 +37,13 @@ class Together(Room):
     def _read(self, text: object):
         """What a player wrote -> a choice, or IllegalMove with the reason."""
         raise NotImplementedError
+
+    def _read_secret(self, text: object):
+        raise Refused(400, "this game hides no word")
+
+    def _read_chat(self, text: object):
+        """What a viewer wrote: the same, unless the game wants less of a chat."""
+        return self._read(text)
 
     def _chat_choice(self):
         """What the chat chose this turn; only asked when it spoke."""
@@ -73,15 +81,19 @@ class Together(Room):
 
     # ---- writing
 
-    def new(self, seats: List[Dict]) -> None:
+    def new(self, seats: List[Dict], secret: object = None) -> None:
+        """`secret`: the word to look for, in the games that hide one. A bad one leaves the running game as it is."""
         with self.changed:
+            chosen = self._read_secret(secret) if secret else None
             self._sit(seats, (1, 2))
+            self.chosen = chosen
             self._begin()
 
     def rematch(self) -> None:
         with self.changed:
             if self.over() is None:
                 raise Refused(409, "the game is not over")
+            self.chosen = None
             self._begin()
 
     def _begin(self) -> None:
@@ -131,7 +143,7 @@ class Together(Room):
             if not self._full() or self.over() or not self._chat_plays():
                 return "ignored"
             try:
-                choice = self._read(text)
+                choice = self._read_chat(text)
             except IllegalMove as reason:
                 return f"refused: {reason}"
             result = self._heard(name, choice)

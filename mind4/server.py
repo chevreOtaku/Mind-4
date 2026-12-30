@@ -11,8 +11,9 @@
     POST /api/chat     {"user", "text", "host"?: true}   -> {"result"}   one message of a chat that holds a seat
     POST /api/retry    {}
 
-The minesweeper and Hidden Sun are two more tables: the same paths under /api/mines/ and /api/sun/ (no sky, no name; `turn` = turns
-seen; one or two seats). For Hidden Sun, `cell` is a word.
+The minesweeper, Hidden Sun and Eclipse are three more tables: the same paths under /api/mines/, /api/sun/ and /api/eclipse/ (no
+sky, no name; `turn` = turns seen; one or two seats). `cell` is a word for Hidden Sun, a letter or the word for Eclipse. In both, `new` also takes "secret": the word to
+find, when somebody chooses it.
 
 A chat is plugged in by a program of yours that forwards each message. It alone knows who the host is (`host`), and the
 `user` it gives is shown on screen: give a nickname already checked, never raw text.
@@ -31,6 +32,7 @@ from urllib.parse import parse_qs, urlparse
 from mind4.rules import IllegalMove
 from mind4.room import Refused, Room
 from mind4.table import Table
+from mind4.together import Together
 
 WEB = Path(__file__).parent / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -57,7 +59,9 @@ def answer(table: Room, method: str, path: str, query: dict, body: dict, token: 
     if method == "POST" and path == "/api/play":
         table.act(body.get("cell"), body.get("turn"), token, body.get("say"))
     elif method == "POST" and path == "/api/new":
-        table.new(body.get("seats"))
+        if body.get("secret") and not isinstance(table, Together):
+            raise Refused(400, "this game hides no word")
+        table.new(body.get("seats"), *([body["secret"]] if body.get("secret") else []))
     elif method == "POST" and path == "/api/rematch":
         table.rematch()
     elif method == "POST" and path == "/api/name":

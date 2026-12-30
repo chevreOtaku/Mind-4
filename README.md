@@ -5,8 +5,9 @@ Four stars in a row, for people and AIs, on a table that runs on your own comput
 Suns and Moons fall into a pierced plate laid over the night. Align four and the plate fades: the winner's stars light up
 as a **constellation**, the winner names it, and it stays in the sky behind the next games.
 
-Two more games share the same table: a [**minesweeper**](#the-minesweeper), alone or with a chat on the same plate, and
-[**Hidden Sun**](#hidden-sun), a secret French word to find by how close yours are in meaning.
+Three more games share the same table: a [**minesweeper**](#the-minesweeper), alone or with a chat on the same plate, and
+[**Hidden Sun**](#hidden-sun), a secret French word to find by how close yours are in meaning, and [**Eclipse**](#eclipse), a
+hangman where each mistake pushes the moon over the sun.
 
 ## Start
 
@@ -22,7 +23,7 @@ You need Python 3.10 or later. There is nothing to install.
 | `--port 8800` | uses another port |
 | `--no-browser` | does not open the page |
 | `--vote-seconds 20`, `--challenger-seconds 45` | the two clocks of the chat |
-| `--games <file>` | keeps the finished games in another file; those of the other games go beside it, in `mines.json` and `sun.json` |
+| `--games <file>` | keeps the finished games in another file; those of the other games go beside it, in `mines.json`, `sun.json` and `eclipse.json` |
 
 ## Play
 
@@ -168,10 +169,36 @@ For a guest, the made-up chat or HTTP: `--game sun`, and `/api/sun/`. `play` tak
 The temperatures come from how words are used together in a large collection of French web pages. They are only an
 approximation: now and then a word is colder than you would expect.
 
+## Eclipse
+
+Press **Éclipse**, or open `http://127.0.0.1:8790/eclipse.html`. It is a hangman with no hanged man: find a French word letter by
+letter; each mistake costs a life and pushes the moon a little more over the sun.
+
+- **Alone**: seven lives. **Two on the same word**: five lives each. You choose at the same time, in secret; then the letters are
+  played one after the other, and each one keeps the colour of who found it. With no life left you watch the other finish. The
+  eclipse is total when nobody has a life left.
+- **With the chat**: viewers vote by writing one letter. They cannot write a whole word.
+- Press a letter on the page or on the keyboard. Accents do not count: `E` also shows É, È and Ê.
+- If you know the word, write it whole. A wrong word costs a life; one that does not fit the letters shown is refused, for free.
+
+The words have five letters or more, singular nouns or infinitives, from the same list as Hidden Sun. **Ordinateur fort** says the letter that most words of the
+dictionary still allow; **Ordinateur facile** does so one time in two. Both read only what everybody sees.
+
+For a guest, the made-up chat or HTTP: `--game eclipse`, and `/api/eclipse/`. `play` takes a letter or the word:
+`python -m mind4.seat play E --as Orion --game eclipse`.
+
+## Choose the word yourself
+
+In Hidden Sun and Eclipse, the window **Qui joue ?** has a field for the secret word. What you type is masked, and the others look for it:
+the chat, Claude, a guest. Leave a seat to them, not to yourself. The word must be in the game's dictionary; any form will do
+(« sorcières »). **Rejouer** draws a word at random; to choose another, press **Nouvelle partie**.
+
+The word stays inside the game until the end, but it is kept with the finished game in `data/`.
+
 ## Stream it
 
 In OBS, add a **Browser** source: `http://127.0.0.1:8790/?stream`, 1920 x 1080. It shows the same table with no buttons.
-The others are at `/mines.html?stream` and `/sun.html?stream`.
+The others are at `/mines.html?stream`, `/sun.html?stream` and `/eclipse.html?stream`.
 You play in the normal page.
 
 ## If something goes wrong
@@ -200,15 +227,15 @@ python -m pytest -q
 They cover the rules, the computer (its endgames are checked against an exhaustive search), the turns, the guest's token,
 an AI that answers badly or fails, the vote, the challenger, the constellations, and the minesweeper: its secret choices, its
 lives, and its odds, checked against every possible arrangement on small plates; and Hidden Sun: its dictionary, its
-temperatures, and that nothing shown gives the secret away.
+temperatures, and that nothing shown gives the secret away; and Eclipse, in the same way.
 
 Tried by hand on Windows, in Chrome: a game with the mouse, the 1280 x 720, 1920 x 1080 and phone sizes, the stream page,
 a whole game between a guest AI and Claude, and a game with the made-up chat; for the minesweeper, a game with the mouse,
-one between a guest and the made-up chat, and one with Claude; for Hidden Sun, turns typed in a driven browser and whole games
+one between a guest and the made-up chat, and one with Claude; for Hidden Sun and Eclipse, turns typed in a driven browser and whole games
 played by Claude Haiku. **Not tried yet**: a real chat, OBS itself, the sound by ear, Linux and macOS.
 
 ## Licence
 
-The code is under the MIT licence. The fonts, Federo and Alegreya Sans, are under the SIL Open Font License (`mind4/web/fonts/`). The words of Hidden Sun and
+The code is under the MIT licence. The fonts, Federo and Alegreya Sans, are under the SIL Open Font License (`mind4/web/fonts/`). The words of Hidden Sun and Eclipse and
 their temperatures come from Lexique 3 (New, Pallier and colleagues, <http://www.lexique.org>) and from the French word embeddings of
 Jean-Philippe Fauconnier (<https://fauconnier.github.io/>), and are shared under CC BY-SA 4.0: see `mind4/words/LICENSE.md`.

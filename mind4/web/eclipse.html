@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éclipse, Mind 4</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="twinkles" aria-hidden="true"></div>
+
+<header>
+  <h1>Éclipse</h1>
+  <nav>
+    <a href="./">Mind 4</a>
+    <a href="mines.html">Démineur</a>
+    <a href="sun.html">Soleil caché</a>
+    <button id="sound" type="button" aria-pressed="true">Son</button>
+    <button id="open-new" type="button">Nouvelle partie</button>
+  </nav>
+</header>
+
+<main>
+  <section class="player sun" data-seat="0">
+    <canvas class="emblem" aria-hidden="true"></canvas>
+    <h2></h2>
+    <canvas class="lives" role="img"></canvas>
+    <p class="doing"></p>
+    <p class="did"></p>
+    <p class="clock" hidden></p>
+    <p class="say" hidden></p>
+  </section>
+  <div id="stage" class="eclipse">
+    <div><canvas id="board" role="img" aria-label="La lune avance sur le soleil à chaque erreur."></canvas></div>
+    <div id="keys" role="group" aria-label="Lettres"></div>
+  </div>
+  <section class="player moon" data-seat="1">
+    <canvas class="emblem" aria-hidden="true"></canvas>
+    <h2></h2>
+    <canvas class="lives" role="img"></canvas>
+    <p class="doing"></p>
+    <p class="did"></p>
+    <p class="clock" hidden></p>
+    <p class="say" hidden></p>
+  </section>
+</main>
+
+<footer>
+  <p id="status" role="status"></p>
+  <form id="saying" hidden>
+    <label for="word">Le mot entier</label>
+    <input id="word" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+    <button type="submit">Proposer</button>
+    <p id="reply" role="alert"></p>
+  </form>
+  <button id="retry" type="button" hidden>Redemander</button>
+  <button id="rematch" type="button" hidden>Rejouer</button>
+</footer>
+
+<dialog id="new">
+  <form method="dialog">
+    <h2>Qui joue ?</h2>
+    <div class="seats">
+      <fieldset class="sun"><legend>Soleil</legend></fieldset>
+      <fieldset class="moon"><legend>Lune, le même mot à trouver</legend></fieldset>
+    </div>
+    <p>Trouvez le mot, lettre par lettre. Une lettre absente coûte une vie et pousse la lune sur le soleil. Seul : sept vies.
+      À deux : cinq vies chacun, vous choisissez en secret, puis vos lettres sont jouées l'une après l'autre. Qui croit
+      connaître le mot peut l'écrire ; un mot faux coûte une vie.</p>
+    <label id="choosing">Choisir le mot secret (facultatif)
+      <input id="secret" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Tiré au hasard"></label>
+    <p id="secret-help">Il reste masqué. Celui qui le choisit laisse jouer les autres.</p>
+    <p id="secret-reply" role="alert"></p>
+    <p id="chat-help" hidden>Le chat vote en écrivant une lettre.</p>
+    <p id="guest-help" hidden>Une « Place à prendre » attend que quelqu'un s'asseye :
+      <code>python -m mind4.seat join SonNom --game eclipse</code></p>
+    <p class="actions"><button id="cancel" type="button">Annuler</button>
+      <button id="start" value="start" class="main">Commencer</button></p>
+  </form>
+</dialog>
+
+<script type="module" src="eclipse.js"></script>
+</body>
+</html>

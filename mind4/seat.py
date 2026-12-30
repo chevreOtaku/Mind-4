@@ -5,7 +5,8 @@
     python -m mind4.seat play D3 "Bonjour" --as Claude
     python -m mind4.seat name "Le Cerf-volant" --as Claude     if you won
 
-Add `--game mines` or `--game sun` to each command for the other games (nothing to name there; `play` takes a word in the second).
+Add `--game mines`, `--game sun` or `--game eclipse` to each command for the other games (nothing to name there; `play` takes a
+cell, a word, a letter).
 """
 
 import argparse
@@ -19,9 +20,10 @@ from pathlib import Path
 from typing import Optional
 
 BASE = "http://127.0.0.1:8790"
-APIS = {"stars": "/api/", "mines": "/api/mines/", "sun": "/api/sun/"}
+APIS = {"stars": "/api/", "mines": "/api/mines/", "sun": "/api/sun/", "eclipse": "/api/eclipse/"}
 CHOOSE = {"mines": {None: "CHOOSE A CELL.", "won": "THE PLATE IS CLEAR: WON.", "lost": "NO LIFE LEFT: LOST."},
-          "sun": {None: "SAY A WORD.", "won": "THE SECRET IS FOUND.", "lost": "NO TURN LEFT: LOST."}}
+          "sun": {None: "SAY A WORD.", "won": "THE SECRET IS FOUND.", "lost": "NO TURN LEFT: LOST."},
+          "eclipse": {None: "SAY A LETTER.", "won": "THE WORD IS FOUND.", "lost": "NO LIFE LEFT: LOST."}}
 
 
 def _store(name: str, game: str) -> Path:
@@ -90,7 +92,7 @@ def main() -> None:
         call(args.base, api + "name", {"name": " ".join(args.words)}, token)
         return print("named")
     if not args.words:
-        raise SystemExit("play <cell, like D3, or word> [what you say]")
+        raise SystemExit("play <cell, like D3, or word, or letter> [what you say]")
     seen = call(args.base, api + "view", token=token)
     call(args.base, api + "play", {"cell": args.words[0], "turn": len(seen["moves"]) if stars else seen["turn"],
                                    "say": " ".join(args.words[1:])}, token)

@@ -37,5 +37,6 @@ function note(frequency, delay, length, volume) {
 export const land = (row, side) => note(NOTES[row] * (side ? 1 : 0.5), 0, 0.7, 0.16);
 export const victory = (delay = 0) => [0, 2, 3, 5, 5].forEach((n, i) => note(NOTES[n] * (i === 4 ? 2 : 1), delay + i * 0.16, 1.8, 0.13));
 export const warmth = (degrees, delay) => note(196 * 2 ** ((degrees + 50) / 62), delay, 0.9, 0.13);
+export const letter = (place, delay) => note(NOTES[place % 6] * 2, delay, 0.8, 0.11);
 export const open = (far, delay) => note(NOTES[far] * 2, delay, 0.5, 0.07);
 export const swallow = (delay) => [1, 0.75, 0.5].forEach((ratio, i) => note(98 * ratio, delay + i * 0.13, 1.1, 0.22));

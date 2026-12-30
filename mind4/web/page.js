@@ -58,6 +58,8 @@ export function seatFields(fieldset, key, kinds, usual, changed) {
   };
 }
 
+$("#cancel").addEventListener("click", () => $("#new").close());   // not a submit button: Enter would press it
+
 export function showHelp() {
   const chosen = [...document.querySelectorAll("#new select")].map((s) => s.value);
   $("#guest-help").hidden = !chosen.includes("guest");

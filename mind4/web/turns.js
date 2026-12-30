@@ -1,4 +1,5 @@
 // The games where everybody chooses at once: a turn is shown to its end before the next state, and « Qui joue ? » seats one or two.
+import { INK, disc, fit, token } from "./art.js";
 import { $, GONE, connect, countDown, emblems, seatFields, sender, showHelp, soundButton, stream } from "./page.js";
 import * as sky from "./sky.js";
 
@@ -69,9 +70,22 @@ export function turnGame({ root, storage, kinds, reveal, words, ready }) {
   }
   $("#open-new").addEventListener("click", openNew);
   $("#new").addEventListener("close", () => {
-    if ($("#new").returnValue === "start") send("new", { seats: seats.map((read) => read()).filter((seat) => seat.kind) });
-    $("#new").returnValue = "";
+    if ($("#secret")) $("#secret").value = $("#secret-reply").textContent = "";
     $("#board").focus();
+  });
+  /** The window stays open while the word chosen is not one the game knows. */
+  $("#new form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const secret = $("#secret")?.value.trim();
+    try {
+      const next = await api("new", { seats: seats.map((read) => read()).filter((seat) => seat.kind), ...(secret && { secret }) });
+      $("#new").close();
+      render(next);
+    } catch (error) {
+      const reason = error instanceof TypeError ? GONE : /short/.test(error.message) ? "Ce mot est trop court" : "Je ne connais pas ce mot : un seul mot français, nom, verbe ou adjectif";
+      if ($("#secret")) $("#secret-reply").textContent = reason;
+      else $("#status").textContent = GONE;
+    }
   });
   $("#rematch").addEventListener("click", () => send("rematch", {}));
   $("#retry").addEventListener("click", () => send("retry", {}));
@@ -104,4 +118,18 @@ export function sidePanel(panel, seat, active, doing) {
 export function chatClock(state, playing) {
   const chat = state.seats.findIndex((s) => s.kind === "chat"), left = state.chat?.left ?? null;
   countDown(chat, left !== null && playing(state.seats[chat]) ? left - (performance.now() - state.at) / 1000 : null);
+}
+
+export function showLives(canvas, left, max, seat) {
+  canvas.style.aspectRatio = `${max} / 1`;
+  canvas.setAttribute("aria-label", `Vies : ${left} sur ${max}`);
+  const { ctx, h } = fit(canvas);
+  for (let i = 0; i < max; i++) {
+    const x = (i + 0.5) * h;
+    if (i < left) token(ctx, seat, x, h / 2, h * 0.4);
+    else {
+      disc(ctx, x, h / 2, h * 0.4, INK.plateLight);
+      disc(ctx, x, h / 2, h * 0.33, INK.plateDark);
+    }
+  }
 }

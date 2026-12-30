@@ -30,7 +30,7 @@ function sentence() {
   if (missing()) return "Une place est à prendre";
   if (state.over === "won") return `Trouvé en ${state.turn} tour${state.turn > 1 ? "s" : ""} : ${state.secret} !`;
   if (state.over === "lost") return `Perdu. Le mot était : ${state.secret}`;
-  return `Tour ${state.turn + 1} sur ${state.turns_max}`;
+  return `Tour ${state.turn + 1} sur ${state.turns_max}${state.chosen ? ", mot choisi" : ""}`;
 }
 
 const picture = (still) => ({ guesses: state.guesses, turn: state.turn, hint: state.hint, secret: state.secret, over: state.over, still });

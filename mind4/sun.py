@@ -66,9 +66,15 @@ class HiddenSun(Together):
         self.voices: Dict[str, str] = {}         # viewer -> their name as they write it
         if self.seats:
             recent = {game["secret"] for game in self.archive.games[-RECENT:]}
-            self._hide(self.rng.choice([w for w in self.lexicon.secrets if self.lexicon.words[w] not in recent] or self.lexicon.secrets))
+            drawn = self.rng.choice([w for w in self.lexicon.secrets if self.lexicon.words[w] not in recent] or self.lexicon.secrets)
+            self._hide(*(self.chosen or (drawn, self.lexicon.words[drawn])))
 
-    def _hide(self, secret: int) -> None:
+    def _read_secret(self, text: object):
+        return self.lexicon.read(text)
+
+    def _hide(self, secret: int, form: str) -> None:
+        """`form`: the secret as it is written at the end; any other form of the word finds it."""
+        self.form = form
         self.secret, self.ranks = secret, self.lexicon.ranks(secret)
         self.degrees = [self.lexicon.degrees(rank) for rank in self.ranks]
 
@@ -78,7 +84,7 @@ class HiddenSun(Together):
         return "won" if self.secret in self.said else "lost" if len(self.turns) >= TURNS else None
 
     def _hint(self) -> str:
-        return hint_of(self.lexicon.words[self.secret], len(self.turns)) if self.seats else ""
+        return hint_of(self.form, len(self.turns)) if self.seats else ""
 
     def snapshot(self) -> Dict:
         with self.changed:
@@ -88,12 +94,14 @@ class HiddenSun(Together):
                 chat = {"proposals": len(self.crowd.votes), "left": self.crowd.left(time.monotonic())}
             return {"revision": self.revision, "game": self.game, "turn": len(self.turns), "turns_max": TURNS, "over": over,
                     "error": self.error, "seats": self._seats_seen(), "guesses": self.guesses, "hint": self._hint(),
-                    "secret": self.lexicon.words[self.secret] if over else None, "chat": chat}
+                    "secret": self.form if over else None, "chosen": bool(self.chosen), "chat": chat}
 
     def _text_for(self, seat: int) -> str:
         lines = [RULES, "", f"You are {self.seats[seat]['name']}. Turn {len(self.turns) + 1} of {TURNS}."]
         if len(self.seats) > 1:
             lines.append(f"{self.seats[1 - seat]['name']} looks for the same word: each of you chooses without knowing the other's, then both are shown.")
+        if self.chosen:
+            lines.append("Somebody chose this word for you: it was not drawn from a list.")
         if self._hint():
             lines.append(f"The secret starts like this, one sign per letter: {self._hint()}")
         if self.guesses:
@@ -102,7 +110,7 @@ class HiddenSun(Together):
                                                                for g in best]
             lines += ["", "The last turns:"] + self.told[-8:]
         if self.over():
-            lines += ["", f"The secret was: {self.lexicon.words[self.secret]}"]
+            lines += ["", f"The secret was: {self.form}"]
         return "\n".join(lines)
 
     def _read(self, text: object):
@@ -140,7 +148,7 @@ class HiddenSun(Together):
 
     def _keep(self) -> None:
         self.archive.add({"date": datetime.now().isoformat(timespec="seconds"), "players": [s["name"] for s in self.seats],
-                          "kinds": [s["kind"] for s in self.seats], "result": self.over(), "secret": self.lexicon.words[self.secret],
+                          "kinds": [s["kind"] for s in self.seats], "result": self.over(), "secret": self.form, "chosen": bool(self.chosen),
                           "turns": len(self.turns), "guesses": self.guesses, "told": self.told})
 
     def _thinker(self, kind: str, seat: int) -> Callable:
