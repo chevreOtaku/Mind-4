@@ -5,7 +5,7 @@
     python -m mind4.seat play D3 "Bonjour" --as Claude
     python -m mind4.seat name "Le Cerf-volant" --as Claude     if you won
 
-Add `--game mines` to each command for the minesweeper (nothing to name there).
+Add `--game mines` or `--game sun` to each command for the other games (nothing to name there; `play` takes a word in the second).
 """
 
 import argparse
@@ -19,7 +19,9 @@ from pathlib import Path
 from typing import Optional
 
 BASE = "http://127.0.0.1:8790"
-MINES = "/api/mines/"
+APIS = {"stars": "/api/", "mines": "/api/mines/", "sun": "/api/sun/"}
+CHOOSE = {"mines": {None: "CHOOSE A CELL.", "won": "THE PLATE IS CLEAR: WON.", "lost": "NO LIFE LEFT: LOST."},
+          "sun": {None: "SAY A WORD.", "won": "THE SECRET IS FOUND.", "lost": "NO TURN LEFT: LOST."}}
 
 
 def _store(name: str, game: str) -> Path:
@@ -53,13 +55,14 @@ def wait_turn(base: str, token: str) -> str:
     return "YOUR TURN.\n\n" + view["text"]
 
 
-def wait_choice(base: str, token: str) -> str:
-    """The minesweeper: until there is a cell to choose."""
-    view = call(base, MINES + "view", token=token)
+def wait_choice(base: str, token: str, game: str) -> str:
+    """The games where everybody chooses at once: until there is something to choose."""
+    api = APIS[game]
+    view = call(base, api + "view", token=token)
     while view["over"] is None and not view["to_play"]:
-        call(base, f"{MINES}state?since={view['revision']}")
-        view = call(base, MINES + "view", token=token)
-    return {"won": "THE PLATE IS CLEAR: WON.", "lost": "NO LIFE LEFT: LOST."}.get(view["over"], "CHOOSE A CELL.") + "\n\n" + view["text"]
+        call(base, f"{api}state?since={view['revision']}")
+        view = call(base, api + "view", token=token)
+    return CHOOSE[game][view["over"]] + "\n\n" + view["text"]
 
 
 def main() -> None:
@@ -69,10 +72,9 @@ def main() -> None:
     parser.add_argument("words", nargs="*")
     parser.add_argument("--as", dest="name", default="Claude")
     parser.add_argument("--base", default=BASE)
-    parser.add_argument("--game", choices=("stars", "mines"), default="stars")
+    parser.add_argument("--game", choices=tuple(APIS), default="stars")
     args = parser.parse_args()
-    mines = args.game == "mines"
-    api = MINES if mines else "/api/"
+    stars, api = args.game == "stars", APIS[args.game]
     sys.stdout.reconfigure(encoding="utf-8")
     if args.command == "join":
         name = " ".join(args.words) or args.name
@@ -83,14 +85,14 @@ def main() -> None:
         raise SystemExit(f"{args.name} has no seat: `join {args.name}` first")
     token = json.loads(_store(args.name, args.game).read_text())["token"]
     if args.command == "wait":
-        return print((wait_choice if mines else wait_turn)(args.base, token))
+        return print(wait_turn(args.base, token) if stars else wait_choice(args.base, token, args.game))
     if args.command == "name":
         call(args.base, api + "name", {"name": " ".join(args.words)}, token)
         return print("named")
     if not args.words:
-        raise SystemExit("play <cell, like D3> [what you say]")
+        raise SystemExit("play <cell, like D3, or word> [what you say]")
     seen = call(args.base, api + "view", token=token)
-    call(args.base, api + "play", {"cell": args.words[0], "turn": seen["turn"] if mines else len(seen["moves"]),
+    call(args.base, api + "play", {"cell": args.words[0], "turn": len(seen["moves"]) if stars else seen["turn"],
                                    "say": " ".join(args.words[1:])}, token)
     print("played")
 

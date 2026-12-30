@@ -1,19 +1,16 @@
 // The minesweeper's page: reads the table, shows it, sends what the human does. It decides nothing about the rules.
 import { INK, disc, fit, token } from "./art.js";
 import { Field } from "./field.js";
-import { $, GONE, connect, countDown, emblems, seatFields, sender, showHelp, soundButton, stream } from "./page.js";
-import * as sky from "./sky.js";
+import { $, stream } from "./page.js";
+import { chatClock, sidePanel, turnGame } from "./turns.js";
 
-const KINDS = [["human", "Humain", "Joueur"], ["claude", "Claude automatique", "Claude auto"], ["guest", "Place à prendre", "Invité"],
+const KINDS = [["human", "Humain", "Joueur"], ["claude", "Claude automatique", "Claude auto"], ["haiku", "Claude Haiku, rapide", "Haiku"], ["guest", "Place à prendre", "Invité"],
   ["chat", "Le chat", "Le chat"], ["careful", "Ordinateur prudent", "Observatoire"], ["random", "Ordinateur au hasard", "Apprenti"]];
-const NOBODY = ["", "Personne", ""];
-const api = connect("/api/mines/"), send = sender(api, (next) => render(next));
-let state = null, latest = null, waiting = [], showing = 0;   // a turn is shown to its end before the next state
-let kept = null;                          // kept: this page's own choice, {game, turn, cell}, until it opens
+let state = null, kept = null;            // kept: this page's own choice, {game, turn, cell}, until it opens
 
 const field = new Field($("#board"), (cell) => {
   if (state.seats.filter((s) => s.kind === "human").length === 1) kept = { game: state.game, turn: state.turn, cell };
-  send("play", { cell, turn: state.turn });
+  game.send("play", { cell, turn: state.turn });
 });
 
 const missing = () => state.seats.some((s) => !s.ready);
@@ -47,53 +44,26 @@ function sentence() {
   return state.hidden > 1 ? `${state.hidden} trous noirs cachés` : `${state.hidden || "Aucun"} trou noir caché`;
 }
 
-const sameTurn = (a, b) => a.game === b.game && a.turn === b.turn;
-
-function render(next) {
-  if (latest && next.revision < latest.revision) return;
-  latest = next;
-  next.at = performance.now();
-  if (waiting.length && sameTurn(waiting.at(-1), next)) waiting.pop();
-  waiting.push(next);
-  if (!showing) paint();
-}
-
-/** Shows the oldest state not shown yet. A turn just played is first shown on the plate alone: the words come after. */
-function paint() {
-  const next = waiting.shift(), still = state === null;
-  const played = !still && next.game === state.game && next.turn > state.turn;
+/** The turn just played, on the plate alone: both choices, then what each one opens. */
+function reveal(next) {
   state = next;
-  if (played) {
-    kept = null;
-    const long = field.show({ open: state.open, last: state.last, holes: state.holes, playable: false, kept: null, votes: null, still: false });
-    countDown(0, null);
-    $("#status").textContent = "Les choix sont faits…";
-    document.querySelectorAll(".player").forEach((panel, i) => {
-      panel.querySelector(".doing").textContent = state.last[i] ? `Ouvre ${state.last[i]}` : "";
-      panel.querySelector(".did").textContent = "";
-      panel.querySelector(".say").hidden = true;
-      panel.classList.toggle("active", Boolean(state.last[i]));
-    });
-    showing = setTimeout(() => {
-      showing = 0;
-      if (waiting.length && sameTurn(waiting[0], state)) state = waiting.shift();
-      words();
-      if (waiting.length) paint();
-    }, long);
-  } else words(still);
+  kept = null;
+  $("#status").textContent = "Les choix sont faits…";
+  document.querySelectorAll(".player").forEach((panel, i) => {
+    panel.querySelector(".doing").textContent = state.last[i] ? `Ouvre ${state.last[i]}` : "";
+    panel.querySelector(".did").textContent = "";
+    panel.querySelector(".say").hidden = true;
+    panel.classList.toggle("active", Boolean(state.last[i]));
+  });
+  return field.show({ open: state.open, last: state.last, holes: state.holes, playable: false, kept: null, votes: null, still: false });
 }
 
-function words(still = false) {
+function words(next, still) {
+  state = next;
   document.querySelectorAll(".player").forEach((panel, i) => {
     const seat = state.seats[i];
-    panel.style.visibility = seat ? "" : "hidden";
+    sidePanel(panel, seat, seat && (state.over !== null || toChoose(seat)), seat && doing(seat));
     if (!seat) return;
-    panel.classList.toggle("active", state.over !== null || toChoose(seat));
-    panel.querySelector("h2").textContent = seat.name;
-    panel.querySelector(".doing").textContent = doing(seat);
-    const say = panel.querySelector(".say");
-    say.textContent = seat.say;
-    say.hidden = !seat.say;
     const line = panel.querySelector(".did");
     line.textContent = did(i);
     line.classList.toggle("hit", state.open[state.last[i]] === -1);
@@ -103,9 +73,7 @@ function words(still = false) {
   if (kept && (kept.game !== state.game || kept.turn !== state.turn)) kept = null;
   const votes = state.chat && !human && Object.keys(state.chat.votes).length ? state.chat.votes : null;   // a human chooses without them
   field.show({ open: state.open, last: state.last, holes: state.holes, playable: human && !state.error, kept: human ? null : kept?.cell ?? null, votes, still });
-  const chat = state.seats.findIndex((s) => s.kind === "chat"), left = state.chat?.left ?? null;
-  const running = left !== null && !state.over && state.seats[chat].lives > 0;
-  countDown(chat, running ? left - (performance.now() - state.at) / 1000 : null);   // it kept running while a turn was shown
+  chatClock(state, (chat) => !state.over && chat.lives > 0);
   $("#status").textContent = sentence();
   $("#rematch").hidden = !state.over;
   $("#retry").hidden = !state.error;
@@ -126,53 +94,4 @@ function showLives(canvas, left, seat) {
   }
 }
 
-/** The server was started again: nothing shown so far counts. */
-function restart() {
-  clearTimeout(showing);
-  state = latest = null;
-  waiting = [];
-  showing = 0;
-}
-
-async function follow() {
-  let first = true;
-  for (;;) {
-    try {
-      const next = await api(latest ? `state?since=${latest.revision}` : "state");
-      if (latest && next.revision < latest.revision) restart();
-      render(next);
-      if (first && !next.seats.length && !stream) openNew();
-      first = false;
-    } catch (error) {
-      $("#status").textContent = GONE;
-      await new Promise((done) => setTimeout(done, 2000));
-    }
-  }
-}
-
-const seats = [...document.querySelectorAll("#new fieldset")].map((fieldset, i) =>
-  seatFields(fieldset, `mind4-mines-seat-${i}`, i ? [NOBODY, ...KINDS] : KINDS, i ? "" : "human", () => {
-    fieldset.lastElementChild.classList.toggle("off", !fieldset.querySelector("select").value);   // nobody has no name
-    showHelp();
-  }));
-function openNew() {
-  if (!$("#new").open) $("#new").showModal();
-}
-$("#open-new").addEventListener("click", openNew);
-$("#new").addEventListener("close", () => {
-  if ($("#new").returnValue === "start") send("new", { seats: seats.map((read) => read()).filter((seat) => seat.kind) });
-  $("#new").returnValue = "";
-  $("#board").focus();
-});
-$("#rematch").addEventListener("click", () => send("rematch", {}));
-$("#retry").addEventListener("click", () => send("retry", {}));
-
-soundButton();
-addEventListener("resize", () => { sky.paint(); emblems(); if (state && !showing) words(true); });
-document.body.classList.toggle("stream", stream);
-sky.twinkle();
-sky.paint();
-emblems();
-connect("/api/")("sky").then(({ sky: shapes }) => sky.setPast(shapes)).catch(() => {});
-document.fonts.load("20px Federo").then(() => field.resize());
-follow();
+const game = turnGame({ root: "/api/mines/", storage: "mind4-mines-seat", kinds: KINDS, reveal, words, ready: () => field.resize() });

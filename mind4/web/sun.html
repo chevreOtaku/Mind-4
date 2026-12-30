@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soleil caché, Mind 4</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="twinkles" aria-hidden="true"></div>
+
+<header>
+  <h1>Soleil caché</h1>
+  <nav>
+    <a href="./">Mind 4</a>
+    <a href="mines.html">Démineur</a>
+    <button id="sound" type="button" aria-pressed="true">Son</button>
+    <button id="open-new" type="button">Nouvelle partie</button>
+  </nav>
+</header>
+
+<main>
+  <section class="player sun" data-seat="0">
+    <canvas class="emblem" aria-hidden="true"></canvas>
+    <h2></h2>
+    <p class="doing"></p>
+    <p class="clock" hidden></p>
+    <p class="say" hidden></p>
+    <ol class="best" hidden></ol>
+  </section>
+  <div id="stage"><canvas id="board" role="img" aria-label="Les mots déjà dits, autour du soleil : plus un mot est proche, plus il est chaud."></canvas></div>
+  <section class="player moon" data-seat="1">
+    <canvas class="emblem" aria-hidden="true"></canvas>
+    <h2></h2>
+    <p class="doing"></p>
+    <p class="clock" hidden></p>
+    <p class="say" hidden></p>
+    <ol class="best" hidden></ol>
+  </section>
+</main>
+
+<footer>
+  <p id="status" role="status"></p>
+  <form id="saying" hidden>
+    <label for="word">Ton mot</label>
+    <input id="word" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+    <button type="submit">Proposer</button>
+    <p id="reply" role="alert"></p>
+  </form>
+  <button id="retry" type="button" hidden>Redemander</button>
+  <button id="rematch" type="button" hidden>Rejouer</button>
+</footer>
+
+<dialog id="new">
+  <form method="dialog">
+    <h2>Qui joue ?</h2>
+    <div class="seats">
+      <fieldset class="sun"><legend>Soleil</legend></fieldset>
+      <fieldset class="moon"><legend>Lune, le même mot à trouver</legend></fieldset>
+    </div>
+    <p>Un mot se cache derrière le soleil. Dites un mot : sa température dit s'il en est proche par le SENS. 100° : trouvé.
+      0° : loin. Parmi les 1000 mots les plus proches, sa place s'affiche aussi. À deux, vous choisissez en secret, puis vos mots apparaissent l'un après l'autre. Quarante tours, et une
+      lettre pour aider à partir du dixième.</p>
+    <p id="chat-help" hidden>Chaque viewer écrit un mot. Le plus chaud est joué, avec le nom de son auteur.</p>
+    <p id="guest-help" hidden>Une « Place à prendre » attend que quelqu'un s'asseye :
+      <code>python -m mind4.seat join SonNom --game sun</code></p>
+    <p class="actions"><button value="cancel" formnovalidate>Annuler</button>
+      <button id="start" value="start" class="main">Commencer</button></p>
+  </form>
+</dialog>
+
+<script type="module" src="sun.js"></script>
+</body>
+</html>

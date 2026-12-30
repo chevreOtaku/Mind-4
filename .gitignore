@@ -224,3 +224,6 @@ __marimo__/
 
 # The games you played stay on your machine
 /data/
+
+# Not published: the vulgar and hateful words the game never shows
+/tools/excluded.txt

@@ -10,8 +10,8 @@ from typing import Any, Callable, List, Optional
 from mind4.rules import IllegalMove, Moves, as_text, read_cell
 
 SYSTEM = "You are a player in a board game. Answer with the JSON object asked for, nothing else."
-COMMANDS = {"claude": ["claude", "-p", "--restricted", "--strict-mcp-config", "--output-format", "text",
-                       "--system-prompt", SYSTEM, "--tools", ""]}
+CLAUDE = ["claude", "-p", "--restricted", "--strict-mcp-config", "--output-format", "text", "--system-prompt", SYSTEM, "--tools", ""]
+COMMANDS = {"claude": CLAUDE, "haiku": CLAUDE + ["--model", "haiku"]}
 RULES = ("You are playing a four-in-a-row game: each player drops a star into one of 7 columns, 6 rows high; the first "
          "to align four of their own (horizontal, vertical or diagonal) wins.")
 ANSWER = ('Answer with ONE JSON object: {"cell": "<one of the playable cells, like D3>", "say": "<one short sentence to your opponent, in French, '
@@ -59,15 +59,16 @@ def move_prompt(moves: Moves, talk: List[str]) -> str:
     return f"{RULES}\nYou are {sign}, your opponent is {other}. It is your turn.\n\n{as_text(moves)}{said}\n\n{ANSWER}"
 
 
-def ask_cell(ask: Callable[[str], str], prompt: str, read: Callable[[object], Any], answer: str):
-    """(the cell as `read` understands it, what it says). `read` raises IllegalMove with the reason."""
-    for _ in range(TRIES):
+def ask_cell(ask: Callable[[str], str], prompt: str, read: Callable[[object], Any], answer: str,
+             key: str = "cell", tries: int = TRIES):
+    """(the cell, or the word, as `read` understands it, what it says). `read` raises IllegalMove with the reason."""
+    for _ in range(tries):
         reply = parse(ask(prompt)) or {}
         try:
-            return read(reply.get("cell")), str(reply.get("say") or "")
+            return read(reply.get(key)), str(reply.get("say") or "")
         except IllegalMove as reason:
             prompt += f"\n\nYour answer cannot be played: {reason}. {answer}"
-    raise AgentFailed(f"{TRIES} answers that cannot be played")
+    raise AgentFailed(f"{tries} answers that cannot be played")
 
 
 def ask_move(ask: Callable[[str], str], moves: Moves, talk: List[str]):

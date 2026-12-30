@@ -81,8 +81,11 @@ class Crowd:
             count[column] = count.get(column, 0) + 1
         return count
 
+    def left(self, now: float) -> Optional[float]:
+        return None if self.ends is None else round(max(0.0, self.ends - now), 2)
+
     def seen(self, now: float) -> Dict:
         volunteers: List = [{"ticket": t, "name": n} for t, n in self.volunteers.items()]
         return {"challenger": self.challenger, "duel": self.duel, "volunteers": volunteers,
                 "votes": {self.label(c): n for c, n in self.tally().items()},
-                "left": None if self.ends is None else round(max(0.0, self.ends - now), 2)}
+                "left": self.left(now)}

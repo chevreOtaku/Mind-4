@@ -11,7 +11,8 @@
     POST /api/chat     {"user", "text", "host"?: true}   -> {"result"}   one message of a chat that holds a seat
     POST /api/retry    {}
 
-The minesweeper is a second table: the same paths under /api/mines/ (no sky, no name; `turn` = turns seen; one or two seats).
+The minesweeper and Hidden Sun are two more tables: the same paths under /api/mines/ and /api/sun/ (no sky, no name; `turn` = turns
+seen; one or two seats). For Hidden Sun, `cell` is a word.
 
 A chat is plugged in by a program of yours that forwards each message. It alone knows who the host is (`host`), and the
 `user` it gives is shown on screen: give a nickname already checked, never raw text.
@@ -24,11 +25,10 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Optional
+from typing import Dict, Optional
 from urllib.parse import parse_qs, urlparse
 
 from mind4.rules import IllegalMove
-from mind4.minefield import Minefield
 from mind4.room import Refused, Room
 from mind4.table import Table
 
@@ -37,7 +37,6 @@ TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".ttf": "font/ttf", ".svg": "image/svg+xml"}
 LONG_POLL = 20.0
 BODY_MAX = 20_000
-MINES = "/api/mines/"
 
 
 def answer(table: Room, method: str, path: str, query: dict, body: dict, token: str):
@@ -70,7 +69,7 @@ def answer(table: Room, method: str, path: str, query: dict, body: dict, token: 
     return 200, table.snapshot()
 
 
-def make_server(table: Table, port: int, mines: Optional[Minefield] = None) -> ThreadingHTTPServer:
+def make_server(table: Table, port: int, others: Optional[Dict[str, Room]] = None) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -106,8 +105,9 @@ def make_server(table: Table, port: int, mines: Optional[Minefield] = None) -> T
             try:
                 body = self._body() if method == "POST" else {}
                 room, path = table, url.path
-                if mines and path.startswith(MINES):
-                    room, path = mines, "/api/" + path[len(MINES):]
+                for root, other in (others or {}).items():
+                    if path.startswith(root):
+                        room, path = other, "/api/" + path[len(root):]
                 self._json(*answer(room, method, path, parse_qs(url.query), body, token))
             except Refused as refusal:
                 self._json(refusal.status, {"error": str(refusal)})

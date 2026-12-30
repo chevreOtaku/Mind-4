@@ -2,9 +2,10 @@
 
     python -m mind4.fakechat
     python -m mind4.fakechat --game mines
+    python -m mind4.fakechat --game sun
 
 Invented viewers vote and volunteer by themselves. What YOU type here is sent as the host: `!challenger 2`, `!vote`,
-`!nom Le Cerf-volant`. (The minesweeper has no host command: you vote like anybody.)"""
+`!nom Le Cerf-volant`. (The other games have no host command: you play like anybody.)"""
 
 import argparse
 import random
@@ -12,16 +13,18 @@ import sys
 import threading
 import time
 
+from mind4.lexicon import french
 from mind4.mines import GRID, name_of
-from mind4.seat import BASE, MINES, call
+from mind4.seat import APIS, BASE, call
+from mind4.sun import explore
 
 VIEWERS = ("Luciole", "Comete", "Pixel", "Marmotte", "Biscuit", "Nebula", "Tortue", "Cassis", "Orage", "Mirabelle",
            "Fennec", "Caramel")
 NOISE = ("gg", "trop beau le ciel", "A9", "vas-y !", "lol")
 
 
-def line_of(viewer: str, state: dict, rng: random.Random) -> str:
-    """What this viewer types now, or nothing."""
+def line_of(state: dict, rng: random.Random) -> str:
+    """What a viewer types now, or nothing."""
     chat = state["chat"]
     if rng.random() < 0.06:
         return "!defi"
@@ -29,7 +32,7 @@ def line_of(viewer: str, state: dict, rng: random.Random) -> str:
         return rng.choice(NOISE)
     open_columns = [c for c in range(7) if state["moves"].count(c) < 6]
     its_turn = state["turn"] is not None and state["seats"][state["turn"]]["kind"] == "chat"
-    if not its_turn or not open_columns or (chat["duel"] and viewer != chat["challenger"] and rng.random() < 0.8):
+    if not its_turn or not open_columns or (chat["duel"] and rng.random() < 0.7):
         return ""
     column = min(rng.choices(open_columns, k=2), key=lambda c: abs(c - 3))
     return "ABCDEFG"[column] + rng.choice(("", str(state["moves"].count(column) + 1)))
@@ -46,11 +49,24 @@ def mines_line(state: dict, rng: random.Random) -> str:
     return rng.choices(ideas, weights=range(len(ideas), 0, -1))[0]
 
 
-def viewers(base: str, api: str, pace: float, rng: random.Random) -> None:
+def sun_line(state: dict, rng: random.Random) -> str:
+    if rng.random() < 0.12:
+        return rng.choice(NOISE)
+    if state["over"] or not all(s["ready"] for s in state["seats"]):
+        return ""
+    words = french()
+    return explore(words, {words.read(g["word"])[0]: g["degrees"] for g in state["guesses"]}, state["hint"], rng)
+
+
+LINES = {"stars": line_of, "mines": mines_line, "sun": sun_line}
+
+
+def viewers(base: str, game: str, pace: float, rng: random.Random) -> None:
+    api = APIS[game]
     while True:
         time.sleep(rng.uniform(0.3, 1.0) * pace)
         state, viewer = call(base, api + "state"), rng.choice(VIEWERS)
-        text = "" if not state.get("chat") else mines_line(state, rng) if api == MINES else line_of(viewer, state, rng)
+        text = LINES[game](state, rng) if state.get("chat") else ""
         if text:
             answer = call(base, api + "chat", {"user": viewer, "text": text})["result"]
             print(f"{viewer}: {text}   -> {answer}", flush=True)
@@ -61,13 +77,13 @@ def main() -> None:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", default=BASE)
     parser.add_argument("--pace", type=float, default=1.0, help="2 = a chat twice as slow")
-    parser.add_argument("--game", choices=("stars", "mines"), default="stars")
+    parser.add_argument("--game", choices=tuple(APIS), default="stars")
     args = parser.parse_args()
-    api = MINES if args.game == "mines" else "/api/"
+    api = APIS[args.game]
     sys.stdout.reconfigure(encoding="utf-8")
     call(args.base, api + "state")
     print("Faux chat ouvert. Tape ta commande d'hote : !challenger 2, !vote, !nom ... (Ctrl+C pour fermer)")
-    threading.Thread(target=viewers, args=(args.base, api, args.pace, random.Random()), daemon=True).start()
+    threading.Thread(target=viewers, args=(args.base, args.game, args.pace, random.Random()), daemon=True).start()
     try:
         for text in sys.stdin:
             if text.strip():

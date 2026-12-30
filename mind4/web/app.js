@@ -5,7 +5,8 @@ import { $, GONE, connect, countDown, emblems, seatFields, sender, showHelp, sou
 import * as sky from "./sky.js";
 
 const KINDS = [["human", "Humain", "Joueur"], ["easy", "Ordinateur facile", "Apprenti"], ["normal", "Ordinateur normal", "Astronome"],
-  ["hard", "Ordinateur fort", "Observatoire"], ["claude", "Claude automatique", "Claude auto"], ["guest", "Place à prendre", "Invité"], ["chat", "Le chat", "Le chat"]];
+  ["hard", "Ordinateur fort", "Observatoire"], ["claude", "Claude automatique", "Claude auto"],
+  ["haiku", "Claude Haiku, rapide", "Haiku"], ["guest", "Place à prendre", "Invité"], ["chat", "Le chat", "Le chat"]];
 const api = connect("/api/"), send = sender(api, (next) => render(next));
 let state = null, constellations = 0;
 
@@ -37,7 +38,7 @@ function sentence() {
   const { name, kind } = state.seats[state.winner];
   if (kind === "chat" && !state.name) return `${name} gagne en ${state.moves.length} coups`;
   if (state.name) return `« ${state.name} », constellation de ${name}`;
-  return `${name} gagne en ${state.moves.length} coups` + (kind === "claude" || kind === "guest" ? " et cherche un nom à sa constellation" : "");
+  return `${name} gagne en ${state.moves.length} coups` + (["claude", "haiku", "guest"].includes(kind) ? " et cherche un nom à sa constellation" : "");
 }
 
 function render(next) {

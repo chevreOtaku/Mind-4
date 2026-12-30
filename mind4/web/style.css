@@ -103,7 +103,20 @@ code { display: block; margin-top: 6px; padding: 8px 10px; background: var(--nig
 .did.hit { color: #ff7b6b; font-weight: 700; }
 fieldset label.off { display: none; }
 
-body.stream nav, body.stream #rematch, body.stream #retry, body.stream #naming { display: none !important; }
+/* the hidden sun */
+#saying { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+#saying input { width: min(300px, 60vw); }
+#saying button:disabled { color: var(--soft); border-color: transparent; cursor: default; }
+#reply { margin: 0; color: #ff9d90; }
+#reply:empty { display: none; }
+.best { list-style: none; margin: 14px 0 0; padding: 8px; border-radius: 10px; background: rgb(12 34 53 / .75); text-align: left; font-size: clamp(16px, 2.3vh, 26px); }
+.best li { display: flex; flex-wrap: wrap; column-gap: 10px; align-items: baseline; }
+.best b { flex: none; width: 2.9em; text-align: right; font-variant-numeric: tabular-nums; }
+.best span { flex: 1; overflow-wrap: anywhere; }
+.best small { color: var(--soft); flex-basis: 100%; padding-left: calc(3.4em + 10px); overflow-wrap: anywhere; line-height: 1.1; }
+.best .new span { font-weight: 700; }
+
+body.stream nav, body.stream #rematch, body.stream #retry, body.stream #naming, body.stream #saying { display: none !important; }
 
 @media (max-width: 820px) {
   header { padding: 10px 14px 0; flex-wrap: wrap; gap: 6px; }
@@ -117,6 +130,8 @@ body.stream nav, body.stream #rematch, body.stream #retry, body.stream #naming {
   .clock { font-size: 26px; }
   .volunteers { font-size: 15px; margin-top: 4px; padding: 4px 8px; }
   .say { margin-top: 6px; padding: 6px 8px; font-size: 16px; }
+  .best { font-size: 15px; margin-top: 4px; padding: 4px 8px; }
+  .best li:nth-child(n + 4) { display: none; }
   #status { font-size: 21px; }
 }
 @media (max-width: 480px) { .seats { grid-template-columns: 1fr; } }

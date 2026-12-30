@@ -5,7 +5,8 @@ Four stars in a row, for people and AIs, on a table that runs on your own comput
 Suns and Moons fall into a pierced plate laid over the night. Align four and the plate fades: the winner's stars light up
 as a **constellation**, the winner names it, and it stays in the sky behind the next games.
 
-A second game shares the same table: a [**minesweeper**](#the-minesweeper), alone or with a chat on the same plate.
+Two more games share the same table: a [**minesweeper**](#the-minesweeper), alone or with a chat on the same plate, and
+[**Hidden Sun**](#hidden-sun), a secret French word to find by how close yours are in meaning.
 
 ## Start
 
@@ -21,7 +22,7 @@ You need Python 3.10 or later. There is nothing to install.
 | `--port 8800` | uses another port |
 | `--no-browser` | does not open the page |
 | `--vote-seconds 20`, `--challenger-seconds 45` | the two clocks of the chat |
-| `--games <file>` | keeps the finished games in another file; those of the minesweeper go beside it, in `mines.json` |
+| `--games <file>` | keeps the finished games in another file; those of the other games go beside it, in `mines.json` and `sun.json` |
 
 ## Play
 
@@ -54,6 +55,7 @@ Any two can play each other, two AIs included.
 | Ordinateur normal | looks 5 moves ahead | |
 | Ordinateur fort | thinks for 1.5 seconds; strong, not perfect | |
 | Claude automatique | Claude, asked by the table at each move, with no tools | [Claude Code](https://claude.com/claude-code) installed and logged in; each move uses your subscription |
+| Claude Haiku, rapide | the same with the smallest Claude: quicker, cheaper, plays less well | the same |
 | Le chat | the viewers of a stream: a vote, or one challenger | a program that forwards the messages, see below |
 | Place à prendre | any AI or program that comes and takes the seat itself | see below |
 
@@ -140,10 +142,36 @@ There is no challenger and no host command here: every viewer votes.
 A guest is never told the votes. The stream page does show them, so an AI that watches the screen, or reads
 `/api/mines/state`, would see them.
 
+## Hidden Sun
+
+Press **Soleil caché**, or open `http://127.0.0.1:8790/sun.html`. A French word hides behind the sun. Say a word: it becomes a
+planet, and its **temperature** says how close it is to the secret by its *meaning*, never its spelling. 100° is the secret, 0°
+is far, below 0° has nothing to do with it. For « fantôme », « hanté » is at 91°, « sorcière » at 63°, « forêt » below 0°. Among
+the 1000 closest words the page also gives its place: « 12e plus proche ».
+
+- **Alone or two**: both look for the same word. You choose at the same time, in secret; then the words appear one after the
+  other. You can both find it in the same turn.
+- **With the chat**: each viewer writes one word. After 20 seconds the hottest one is played, with its author's nickname.
+  Before that the page only shows how many words were proposed.
+- **Stuck?** After 10 turns the first letter and the length appear (`F _ _ _ _ _ _`), then a letter more every 5 turns.
+- After 40 turns the game is lost and the word is shown.
+
+Write one word: a noun, a verb or an adjective. Accents and capitals do not matter, feminines and plurals are accepted, and
+another form of the secret (« sorcière » for « sorcier ») finds it. A word already said is refused, whatever its form. The game knows
+16,000 words; vulgar and hateful ones are left out, so a chat has a hard time putting them on screen; check the list yourself if your stream must be spotless.
+
+**Ordinateur** says neighbours of the hottest words. It reads what everybody sees, never the secret.
+
+For a guest, the made-up chat or HTTP: `--game sun`, and `/api/sun/`. `play` takes a word:
+`python -m mind4.seat play bateau --as Orion --game sun`.
+
+The temperatures come from how words are used together in a large collection of French web pages. They are only an
+approximation: now and then a word is colder than you would expect.
+
 ## Stream it
 
 In OBS, add a **Browser** source: `http://127.0.0.1:8790/?stream`, 1920 x 1080. It shows the same table with no buttons.
-The minesweeper is at `http://127.0.0.1:8790/mines.html?stream`.
+The others are at `/mines.html?stream` and `/sun.html?stream`.
 You play in the normal page.
 
 ## If something goes wrong
@@ -171,12 +199,16 @@ python -m pytest -q
 
 They cover the rules, the computer (its endgames are checked against an exhaustive search), the turns, the guest's token,
 an AI that answers badly or fails, the vote, the challenger, the constellations, and the minesweeper: its secret choices, its
-lives, and its odds, checked against every possible arrangement on small plates.
+lives, and its odds, checked against every possible arrangement on small plates; and Hidden Sun: its dictionary, its
+temperatures, and that nothing shown gives the secret away.
 
 Tried by hand on Windows, in Chrome: a game with the mouse, the 1280 x 720, 1920 x 1080 and phone sizes, the stream page,
 a whole game between a guest AI and Claude, and a game with the made-up chat; for the minesweeper, a game with the mouse,
-one between a guest and the made-up chat, and one with Claude. **Not tried yet**: a real chat, OBS itself, the sound by ear, Linux and macOS.
+one between a guest and the made-up chat, and one with Claude; for Hidden Sun, turns typed in a driven browser and whole games
+played by Claude Haiku. **Not tried yet**: a real chat, OBS itself, the sound by ear, Linux and macOS.
 
 ## Licence
 
-MIT. The fonts, Federo and Alegreya Sans, are under the SIL Open Font License (`mind4/web/fonts/`).
+The code is under the MIT licence. The fonts, Federo and Alegreya Sans, are under the SIL Open Font License (`mind4/web/fonts/`). The words of Hidden Sun and
+their temperatures come from Lexique 3 (New, Pallier and colleagues, <http://www.lexique.org>) and from the French word embeddings of
+Jean-Philippe Fauconnier (<https://fauconnier.github.io/>), and are shared under CC BY-SA 4.0: see `mind4/words/LICENSE.md`.

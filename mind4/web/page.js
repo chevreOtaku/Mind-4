@@ -1,4 +1,4 @@
-// What the pages of both games share: talking to the table, the seats form, the clock, the emblems.
+// What the pages of every game share: talking to the table, the seats form, the clock, the emblems.
 import { fit, token } from "./art.js";
 import * as sound from "./sound.js";
 
