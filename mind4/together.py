@@ -201,7 +201,7 @@ class Together(Room):
         started, choice, say, error = time.monotonic(), None, "", ""
         try:
             choice, say = thinker()
-        except (agents.AgentFailed, OSError) as failure:
+        except (agents.AgentFailed, OSError, IllegalMove) as failure:
             error = f"{self.seats[index]['name']}: {failure}"
         self._breathe(started)
         with self.changed:

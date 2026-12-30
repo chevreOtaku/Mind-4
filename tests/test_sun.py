@@ -6,7 +6,7 @@ import pytest
 from mind4 import agents
 from mind4.archive import Archive
 from mind4.crowd import Crowd
-from mind4.lexicon import FOUND, french
+from mind4.lexicon import FOLDER, FOUND, french
 from mind4.room import Refused
 from mind4.rules import IllegalMove
 from mind4.sun import HINT_AT, TURNS, HiddenSun, explore, hint_of
@@ -34,7 +34,8 @@ def until(table, true, seconds=8):
 # ---- the words
 
 @pytest.mark.parametrize("text, word, form", [("sorcière", "sorcier", "sorcière"), ("Lunettes", "lunette", "lunettes"), ("chateau", "château", "château"),
-                                              ("la forêt", "forêt", "forêt"), ("  L'école ", "école", "école"), ("cœur", "coeur", "coeur"), ("OEUF", "oeuf", "oeuf")])
+                                              ("la forêt", "forêt", "forêt"), ("  L'école ", "école", "école"), ("cœur", "coeur", "coeur"), ("OEUF", "oeuf", "oeuf"),
+                                              ("été", "été", "été"), ("ete", "été", "été")])
 def test_a_word_is_read_as_people_type_it(text, word, form):
     found, spelt = WORDS.read(text)
     assert (WORDS.words[found], spelt) == (word, form)
@@ -57,7 +58,12 @@ def test_only_the_secret_is_at_a_hundred_and_the_furthest_at_minus_fifty():
     assert degrees.count(FOUND) == 1 and min(degrees) == -50 and 2800 < sum(d > 0 for d in degrees) < 3000
 
 
+def test_a_word_of_the_dictionary_is_never_read_as_another():
+    assert all(WORDS.read(word)[0] == i for i, word in enumerate(WORDS.words))
+
+
 def test_every_secret_is_a_word_one_can_say():
+    assert [WORDS.words[s] for s in WORDS.secrets] == (FOLDER / "secrets.txt").read_text(encoding="utf-8").split()
     assert len(WORDS.secrets) == len(set(WORDS.secrets)) > 300
     assert all(WORDS.read(WORDS.words[secret])[0] == secret for secret in WORDS.secrets)
 
@@ -225,6 +231,13 @@ def test_the_program_plays_only_what_it_could_know():
     for _ in range(6):
         assert number(explore(WORDS, {number("navire"): degrees[number("navire")]}, "", rng)) in WORDS.nearest(number("navire"))[1:40]
     assert explore(WORDS, {}, "B _ _ _ _ _", rng)[0] == "b" and len(explore(WORDS, {}, "B _ _ _ _ _", rng)) == 6
+
+
+def test_a_program_that_breaks_a_rule_says_so_instead_of_freezing_the_game(tmp_path, monkeypatch):
+    monkeypatch.setattr("mind4.sun.explore", lambda *_: "zzz")
+    table = sun(tmp_path, "explorer")
+    until(table, lambda: table.error)
+    assert "dictionary" in table.error and not table.turns
 
 
 def test_the_program_ends_a_game_by_itself(tmp_path):

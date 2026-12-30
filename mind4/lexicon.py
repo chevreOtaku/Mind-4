@@ -29,7 +29,8 @@ class Lexicon:
     def __init__(self, folder: Path = FOLDER):
         lines = [line.split() for line in gzip.open(folder / "words.txt.gz", "rt", encoding="utf-8")]
         self.words = [line[0] for line in lines]
-        self.forms, self.typed = {}, {}
+        self.forms = {word: number for number, word in enumerate(self.words)}   # "été" is the summer, before a form of "être"
+        self.typed = {}
         for number, line in enumerate(lines):
             for form in line:
                 self.forms.setdefault(form, number)
